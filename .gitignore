@@ -1,0 +1,69 @@
+# Large / generated / environment artifacts — never commit
+# (every results* root is covered by the pattern further down)
+models/
+venv/
+logs/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+_download_logs/
+
+# Per-checkout overrides for FLEX_ROOT / SLURM_ACCOUNT / QOS_* etc.
+# Read by scripts/launch/config.sh and scripts/core/paths.py.
+.env
+
+# Local caches
+.cache/
+.mypy_cache/
+.ruff_cache/
+
+# Editor / OS
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# vLLM / triton caches (in case anything lands here)
+triton_cache_*/
+vllm_cache_*/
+inductor_cache_*/
+flashinfer_*/
+torch_home_*/
+
+# Tokenizer caches sometimes dropped by transformers
+tokenizer.json.lock
+
+# Analysis output. The published tree ships the algorithm, the runner and the
+# verifiers only; figures, tables and writeups live under archive/ (which these
+# root-anchored patterns do not match).
+reports/
+mainline_results/
+results*
+
+
+# Hydra run dirs
+outputs/
+
+# Scratch files dropped in the repo root by sandboxed LCB test execution
+input.txt
+good_strings_cache.txt
+
+# Data (large, downloaded from HF). data/.gitignore already excludes every
+# *.jsonl under data/; these cover the non-jsonl artefacts and the checkout.
+LiveCodeBench/
+data/cache/
+
+# Experimental backups & proposed patches (kept locally but never committed)
+*.BACKUP*
+*.PROPOSED_PATCH*
+*.HOUR2_BACKUP*
+*.PRE_PATCH*
+
+# External benchmark checkouts (not our code). LiveCodeBench/ is above.
+IFBench/
