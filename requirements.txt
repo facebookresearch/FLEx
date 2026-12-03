@@ -32,7 +32,7 @@ antlr4-python3-runtime==4.13.2
 
 # Dataset download + normalisation (scripts/data_prep/).
 datasets==5.0.0
-huggingface-hub>=0.35,<1.0
+huggingface-hub==1.21.0   # transformers 5.12 requires >=1.5; a <1.0 pin cannot resolve
 
 # Mistral-family tokenizers (Ministral-3).
 mistral-common>=1.5
