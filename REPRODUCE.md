@@ -63,9 +63,10 @@ sources.
 
 `flex8` wires in the contrastive logits processor and the twin scheduler
 automatically. A `pass8`/`rev8` baseline that should sit on the same numerical
-substrate takes `--force_flex_engine` (appends `_flexeng`). Default-engine and
-FLEx-engine baselines differ by several points on `maj@k`, so never mix them in
-one comparison — every published baseline sets the flag.
+substrate takes `--force_flex_engine` (appends `_flexeng`). The two engines
+differ by several points on `maj@k`, so never mix them inside one `maj@k`
+comparison. The published IFBench and LiveCodeBench baselines all set the flag;
+the math baselines do not, so match whichever set you compare against.
 
 ## 2. Evaluations and verifiers
 
@@ -90,11 +91,18 @@ constraints against the whole response.
 
 ## 3. Hyperparameters differ by domain
 
-| domain | `--flex_direction` | λ | α | seeds | sampling |
+| domain | `--flex_direction` | λ | α | seeds | length and rope |
 |---|---|---|---|---|---|
-| **math** (aime25/26, hmmt26, imo_answerbench) | `forward` | 0.8 | 1e-3 | 42–46 | `--max_tokens 16384 --rope_scaling_factor 4.0` |
-| **IF** (ifbench_test) | `forward` | 0.8 | 1e-5 | 42 | `--rope_scaling_factor 2.0` |
-| **code** (livecodebench_v6_1055) | **`reverse`** | 0.2 | 1e-6 | 42 | `--max_tokens 8192 --rope_scaling_factor 2.0` |
+| **math** (aime25/26, hmmt26, imo_answerbench) | `forward` | 0.8 | 1e-3 | 42–46 | `--max_tokens 16384 --max_model_len 163840 --rope_scaling_factor 4.0` |
+| **IF** (ifbench_test) | `forward` | 0.8 | 1e-5 | 42 | `--max_tokens 4096 --max_model_len 32768` |
+| **code** (livecodebench_v6_1055) | **`reverse`** | 0.2 | 1e-6 | 42 | `--max_tokens 8192 --max_model_len 81920 --rope_scaling_factor 2.0` |
+
+`--rope_scaling_factor` is a **Qwen3** setting; the published granite and
+Ministral runs pass no YaRN at all. On Qwen3 it is also the default for `rev8`
+and `flex8` (4.0 on math, 2.0 elsewhere) and `max_model_len` is raised to
+`native × factor` with it, so the two math flags above only matter if you set
+one of them by hand — `--rope_scaling_factor 4.0 --max_model_len 81920` is the
+one combination to avoid, since the chain then overflows around turn 6.
 
 The direction flip is a result, not a configuration detail — see
 [METHOD.md](METHOD.md#direction).
@@ -123,14 +131,14 @@ python scripts/core/run_eval.py \
   --model "$MODELS_DIR/Qwen3-8B" --model_name Qwen3-8B \
   --eval aime25 --temp 0.7 --k 8 --seed 42 --mode flex8 \
   --flex_lambda 0.8 --flex_alpha 0.001 \
-  --tp 1 --max_model_len 81920 --max_tokens 16384 --rope_scaling_factor 4.0
+  --tp 1 --max_model_len 163840 --max_tokens 16384 --rope_scaling_factor 4.0
 
 # granite-3.3 — IFBench, FLEx
 python scripts/core/run_eval.py \
   --model "$MODELS_DIR/granite-3.3-8b-instruct" --model_name granite-3.3-8b-instruct \
   --eval ifbench_test --temp 0.7 --k 8 --seed 42 --mode flex8 \
   --flex_lambda 0.8 --flex_alpha 1e-05 \
-  --tp 1 --max_model_len 81920 --max_tokens 8192 --rope_scaling_factor 2.0
+  --tp 1 --max_model_len 32768 --max_tokens 4096
 
 # Ministral-3 — LiveCodeBench, FLEx (reverse contrast)
 python scripts/core/run_eval.py \

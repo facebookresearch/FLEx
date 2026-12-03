@@ -1038,25 +1038,26 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    # Qwen3 revision runs need YaRN, so it is applied for them by default.
-    # Qwen3's native context is 40960 tokens and an 8-turn chain accumulates
-    # past it. Nothing refuses the oversized request: the run dies partway in,
-    # typically ~15 minutes, which is long enough to look like a cluster fault.
-    # Factors mirror the per-domain table in scripts/launch/make_cells.py --
-    # 4.0 for math, 2.0 for IFBench and LiveCodeBench. 40960 * 2 = 81920 covers
-    # both, so max_model_len is raised to match. Passing either flag explicitly
-    # disables all of this, and non-Qwen3 families are untouched.
+    # Qwen3 revision runs need YaRN: native context is 40960 and an 8-turn chain
+    # accumulates past it, dying partway through rather than refusing up front.
+    # Factors mirror the per-domain table in scripts/launch/make_cells.py. YaRN
+    # extends the window to native * factor, so max_model_len is raised to match
+    # -- leaving it lower just moves the death further down the chain. Passing
+    # either flag explicitly disables this; non-Qwen3 families are untouched.
     _QWEN3_YARN = {"aime25": 4.0, "aime26": 4.0, "hmmt26": 4.0,
                    "imo_answerbench": 4.0, "imobench2": 4.0,
                    "ifbench_test": 2.0, "livecodebench_v6_1055": 2.0}
     if args.mode in ("rev8", "flex8") and args.rope_scaling_factor is None:
         try:
-            _mtype = json.load(open(Path(args.model) / "config.json")).get("model_type", "")
+            _hf_cfg = json.load(open(Path(args.model) / "config.json"))
         except Exception:
-            _mtype = Path(args.model).name            # config unreadable; fall back to the path
+            _hf_cfg = {}                              # config unreadable; fall back to the path
+        _mtype = _hf_cfg.get("model_type") or Path(args.model).name
         if _mtype.lower().startswith("qwen3"):
             args.rope_scaling_factor = _QWEN3_YARN.get(args.eval, 2.0)
-            args.max_model_len = max(args.max_model_len, 81920)
+            _native = int(_hf_cfg.get("max_position_embeddings", 40960))
+            args.max_model_len = max(args.max_model_len,
+                                     int(_native * args.rope_scaling_factor))
             print(f"[run_eval] Qwen3 + {args.mode}: defaulting to YaRN "
                   f"factor={args.rope_scaling_factor}, max_model_len={args.max_model_len}",
                   flush=True)
