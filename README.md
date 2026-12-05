@@ -1,40 +1,30 @@
-<p align="center">
-  <img src="media/flex-banner.svg" alt="FLEx — Failure Logit Extrapolation" width="820">
-</p>
+<img src="media/flex-banner.svg" alt="FLEx — Failure Logit Extrapolation" width="820">
 
-<p align="center">
-  Zirui Wang<sup>1,2,∗</sup> ·
-  Shishir G. Patil<sup>1</sup> ·
-  Han Zhang<sup>1,3,∗</sup> ·
-  Wen Ye<sup>1,4,∗</sup> ·
-  Shixing Yu<sup>1,5,∗</sup> ·
-  Jiaxin Ge<sup>1,2,∗</sup> ·
-  Yichuan Wang<sup>1,2,∗</sup> ·
-  Junwei Yu<sup>2</sup> ·
-  Tianyi Jin<sup>2</sup> ·
-  Qiuyang Mang<sup>2</sup> ·
-  Qi Qi<sup>1</sup> ·
-  Vishrav Chaudhary<sup>1</sup> ·
-  Trevor Darrell<sup>2</sup> ·
-  Joseph E. Gonzalez<sup>2</sup> ·
-  Ankit Ramchandani<sup>1</sup>
-</p>
+[Zirui Wang](https://zwcolin.github.io)<sup>1,2,†</sup>,
+[Shishir G. Patil](https://shishirpatil.github.io)<sup>1</sup>,
+[Han Zhang](https://zhhhhahahaha.github.io)<sup>1,3,†</sup>,
+[Wen Ye](https://wen-ye-xwz.github.io)<sup>1,4,†</sup>,
+[Shixing Yu](https://billysx.github.io)<sup>1,5,†</sup>,
+[Jiaxin Ge](https://gejiaxin.org)<sup>1,2,†</sup>,
+[Yichuan Wang](https://yichuan-w.github.io)<sup>1,2,†</sup>,
+[Junwei Yu](https://yujunwei04.github.io)<sup>2</sup>,
+Tianyi Jin<sup>2</sup>,
+[Qiuyang Mang](https://joyemang33.github.io)<sup>2</sup>,
+[Qi Qi](https://qiqi-helloworld.github.io)<sup>1</sup>,
+Vishrav Chaudhary<sup>1</sup>,
+[Trevor Darrell](https://people.eecs.berkeley.edu/~trevor)<sup>2</sup>,
+[Joseph E. Gonzalez](https://joeygonzalez.com)<sup>2</sup>,
+Ankit Ramchandani<sup>1</sup>
 
-<p align="center">
-  <sup>1</sup>Meta Superintelligence Labs ·
-  <sup>2</sup>UC Berkeley ·
-  <sup>3</sup>UCLA ·
-  <sup>4</sup>University of Southern California ·
-  <sup>5</sup>Cornell University
-  <br>
-  <sub><sup>∗</sup>Work done at Meta</sub>
-</p>
+<sup>1</sup>Meta Superintelligence Labs,
+<sup>2</sup>UC Berkeley,
+<sup>3</sup>UCLA,
+<sup>4</sup>University of Southern California,
+<sup>5</sup>Cornell University
+<br>
+<sup>†</sup>Work done at Meta
 
-<p align="center">
-  <a href="METHOD.md">Method</a> ·
-  <a href="REPRODUCE.md">Reproduce</a> ·
-  <a href="LICENSE">License</a>
-</p>
+[Method](METHOD.md) · [Reproduce](REPRODUCE.md) · [License](LICENSE)
 
 ---
 
