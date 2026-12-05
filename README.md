@@ -8,13 +8,13 @@
 [Jiaxin Ge](https://gejiaxin.org)<sup>1,2,†</sup>,
 [Yichuan Wang](https://yichuan-w.github.io)<sup>1,2,†</sup>,
 [Junwei Yu](https://yujunwei04.github.io)<sup>2</sup>,
-Tianyi Jin<sup>2</sup>,
+[Tianyi Jin](https://www.linkedin.com/in/chris-jin-680537299/)<sup>2</sup>,
 [Qiuyang Mang](https://joyemang33.github.io)<sup>2</sup>,
 [Qi Qi](https://qiqi-helloworld.github.io)<sup>1</sup>,
-Vishrav Chaudhary<sup>1</sup>,
+[Vishrav Chaudhary](https://www.linkedin.com/in/vishrav/)<sup>1</sup>,
 [Trevor Darrell](https://people.eecs.berkeley.edu/~trevor)<sup>2</sup>,
 [Joseph E. Gonzalez](https://joeygonzalez.com)<sup>2</sup>,
-Ankit Ramchandani<sup>1</sup>
+[Ankit Ramchandani](https://www.linkedin.com/in/ankitramchandani/)<sup>1</sup>
 
 <sup>1</sup>Meta Superintelligence Labs,
 <sup>2</sup>UC Berkeley,
