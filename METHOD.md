@@ -45,10 +45,9 @@ choice depends on which baseline is stronger:
 | math, instruction-following | `pass@k` | `forward` | promotes the clean context |
 | code with execution feedback | `rev@k` | `reverse` | promotes the failure-filled context |
 
-This is a finding, not a tuning detail. When feedback is rich enough that
-revision genuinely beats independent sampling — a failing test case says more
-than a bare "wrong" — the failure-filled context is the better distribution and
-the contrast should run the other way.
+Code with execution feedback is the one special case we found: there the
+failure-filled context is the better distribution, and reversing the direction
+boosts performance instead. Everything else uses the default `forward`.
 
 ## Implementation
 
@@ -70,22 +69,6 @@ by turn 5 — the method silently degenerates into plain sampling. Async
 scheduling is disabled for the same reason.
 
 Cost is one forward pass over two sequences per turn, not two separate decodes.
-
-## Cost
-
-FLEx is not free. Against `pass@8` at 4B, a measured run costs roughly:
-
-| metric | ratio |
-|---|---|
-| weights-only FLOPs | ~3.4× |
-| attention-inclusive FLOPs | ~4.8× |
-| bytes moved | ~13× |
-| wall-clock | ~18× |
-
-The FLOPs/wall-clock gap is not inefficiency to engineer away. Decode attention
-runs at ~4 FLOPs per byte against an A100's ~156, so the twin-context stream is
-bound by KV-cache bandwidth. The failure-filled context grows every turn and its
-KV is read at every step.
 
 ## Long chains
 
