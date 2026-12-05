@@ -145,7 +145,7 @@ problem × turn) and `config.json` under
 `$RESULTS_ROOT/{model_name}/{eval}/temp{T}/{cell_name}/`.
 
 The math evals are small — 30–33 problems, so one problem is ~3 pp. Average
-over 8 or more seeds before reading an effect size.
+over 5 or more seeds before reading an effect size.
 
 ## 5. Long chains (k > 8)
 
