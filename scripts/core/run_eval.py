@@ -153,7 +153,7 @@ def _bos_would_duplicate(tok) -> bool:
                   f"{extra} that are NOT already present at the head of the rendered "
                   f"template (template head={without[:3]}). The BOS-duplication fix would "
                   "REMOVE a needed token here, not de-duplicate one. Re-run with "
-                  "--legacy_double_bos and investigate before trusting this cell.",
+                  "--legacy_double_bos and investigate before trusting this run.",
                   flush=True)
         return True
     except Exception:
@@ -193,7 +193,7 @@ def _nonempty(text) -> str:
     _history_content() covers the sites that build a history entry from a new
     generation. It does not cover the sites that replay a stored trace, where
     last_trace can still be blank -- which on a Mistral template raises
-    TemplateError and kills the cell.
+    TemplateError and kills the run.
     """
     return text if (text or "").strip() else " "
 
@@ -206,7 +206,7 @@ def _history_content(text: str, ans) -> str:
     the context a turn or two later.
 
     The non-empty guarantee is not cosmetic -- Mistral-family chat templates raise
-    jinja2 TemplateError on an empty assistant turn, killing the whole cell. The
+    jinja2 TemplateError on an empty assistant turn, killing the whole run. The
     filler is a single space rather than something like "(no answer)": it satisfies
     the template's truthiness check while injecting as close to nothing as possible
     into the next turn's prompt.
@@ -650,7 +650,7 @@ def _render_ids(tok, msgs, enable_thinking: bool) -> list[int]:
 
     """
     # Render-time invariant: a blank assistant turn does not degrade output, it
-    # kills the cell -- the Mistral template raises jinja2 TemplateError on empty
+    # kills the run -- the Mistral template raises jinja2 TemplateError on empty
     # content. The builders above already guarantee non-empty, but enforcing it at
     # this single choke point means a future builder cannot reintroduce the crash.
     if any(m.get("role") == "assistant" and not (m.get("content") or "").strip() for m in msgs):
@@ -956,7 +956,7 @@ def main():
                              "imobench2"],  # imobench2: deprecated alias for imo_answerbench
                     metavar="{aime25,aime26,hmmt26,imo_answerbench,livecodebench_v6_1055,ifbench_test}")
     ap.add_argument("--problem_shard", default="1/1",
-                    help="'i/N' — keep only problems where idx%%N==i. Lets a single cell run across "
+                    help="'i/N' — keep only problems where idx%%N==i. Lets a single run run across "
                          "N GPUs in parallel (each covers disjoint 1/N of problems), merged post-hoc. "
                          "Default '1/1' = no sharding. Encoded in output dir as _shardIofN when N>1.")
     ap.add_argument("--temp", type=float, required=True)
@@ -1008,7 +1008,7 @@ def main():
                     help="Run a pass8/rev8 baseline on the FLEx engine (twin scheduler + logits "
                          "processor). Baselines on the default engine are NOT comparable with "
                          "FLEx -- maj@k differs by several points -- so every published baseline "
-                         "sets this. Adds _flexeng to the cell name.")
+                         "sets this. Adds _flexeng to the run name.")
 
     # --- rev@k baseline -------------------------------------------------------
     ap.add_argument("--rev_history", default="accumulate", choices=["accumulate", "random_k"],
@@ -1040,7 +1040,7 @@ def main():
 
     # Qwen3 revision runs need YaRN: native context is 40960 and an 8-turn chain
     # accumulates past it, dying partway through rather than refusing up front.
-    # Factors mirror the per-domain table in scripts/launch/make_cells.py. YaRN
+    # Factors mirror the per-domain table in scripts/launch/make_runs.py. YaRN
     # extends the window to native * factor, so max_model_len is raised to match
     # -- leaving it lower just moves the death further down the chain. Passing
     # either flag explicitly disables this; non-Qwen3 families are untouched.

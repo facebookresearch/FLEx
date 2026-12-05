@@ -8,20 +8,20 @@
 # line. Deliberately generic: only portable sbatch options are used, and every
 # resource knob is an environment variable with a conservative default.
 #
-#   bash scripts/launch/submit.sh cells.txt
-#   GPUS=2 TIME=08:00:00 PARTITION=gpu bash scripts/launch/submit.sh cells.txt
-#   DRYRUN=1 bash scripts/launch/submit.sh cells.txt
+#   bash scripts/launch/submit.sh runs.txt
+#   GPUS=2 TIME=08:00:00 PARTITION=gpu bash scripts/launch/submit.sh runs.txt
+#   DRYRUN=1 bash scripts/launch/submit.sh runs.txt
 #
-# Generate the command file with scripts/launch/make_cells.py, or write it by
+# Generate the command file with scripts/launch/make_runs.py, or write it by
 # hand — one complete shell command per line, blank lines and # ignored.
 #
 # To run without Slurm, just execute the file:
-#   bash cells.txt          # sequentially
-#   parallel -j4 < cells.txt
+#   bash runs.txt           # sequentially
+#   parallel -j4 < runs.txt
 set -euo pipefail
 
-CELLS="${1:?usage: submit.sh <cells-file>}"
-[ -f "$CELLS" ] || { echo "no such file: $CELLS" >&2; exit 1; }
+RUNS="${1:?usage: submit.sh <runs-file>}"
+[ -f "$RUNS" ] || { echo "no such file: $RUNS" >&2; exit 1; }
 
 FLEX_ROOT="${FLEX_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 
@@ -48,16 +48,16 @@ mkdir -p "$LOG_DIR"
 
 # Strip blanks and comments so array indices line up with real commands.
 WORK="$(mktemp -d)"
-grep -vE '^\s*(#|$)' "$CELLS" > "$WORK/cells"
-N=$(wc -l < "$WORK/cells")
-[ "$N" -gt 0 ] || { echo "no commands in $CELLS" >&2; exit 1; }
+grep -vE '^\s*(#|$)' "$RUNS" > "$WORK/runs"
+N=$(wc -l < "$WORK/runs")
+[ "$N" -gt 0 ] || { echo "no commands in $RUNS" >&2; exit 1; }
 
 RUNNER="$WORK/runner.sh"
 cat > "$RUNNER" <<RUNNER_EOF
 #!/usr/bin/env bash
 set -euo pipefail
 source "$FLEX_ROOT/scripts/launch/activate_env.sh"
-CMD=\$(sed -n "\${SLURM_ARRAY_TASK_ID}p" "$WORK/cells")
+CMD=\$(sed -n "\${SLURM_ARRAY_TASK_ID}p" "$WORK/runs")
 echo "[task \${SLURM_ARRAY_TASK_ID}/$N] \$CMD"
 eval "\$CMD"
 RUNNER_EOF
@@ -83,7 +83,7 @@ args=(
 if [ "${DRYRUN:-0}" = "1" ]; then
   echo "sbatch ${args[*]} $RUNNER"
   echo "-- $N tasks, first command:"
-  head -1 "$WORK/cells"
+  head -1 "$WORK/runs"
   exit 0
 fi
 

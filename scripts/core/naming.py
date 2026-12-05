@@ -18,7 +18,7 @@ a baseline it is meant to be compared against.
 Suffix order is relied upon elsewhere: the problem-shard tag is an INFIX,
 emitted before the trailing engine/ablation flags, so a shard directory is
 `<core>_shard0of8_flexeng`, not `<core>_flexeng_shard0of8`. Appending it to
-the full cell name yields a directory that never matches, which silently
+the full run name yields a directory that never matches, which silently
 disables resume.
 """
 from __future__ import annotations

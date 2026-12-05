@@ -99,8 +99,8 @@ families, so applying Qwen3's config to another family misreads the method:
 | **granite-3.3** | 0.2 / 1e-4 `forward` | 0.2 / 1e-4 `forward` | 0.1 / 1e-4 `forward` |
 | **Ministral-3** | 0.2 / 1e-8 `forward` | 0.2 / 1e-2 `forward` | 0.2 / 1e-4 `forward` |
 
-Qwen3 on code is the **only** cell that runs `reverse`; everything else is
-`forward`. `make_cells.py` resolves all of this from `--eval` and the family.
+Qwen3 on code is the **only** combination that runs `reverse`; everything else is
+`forward`. `make_runs.py` resolves all of this from `--eval` and the family.
 
 `--rope_scaling_factor` is **Qwen3-only** — granite and Ministral pass no YaRN.
 On Qwen3 it defaults for `rev8`/`flex8` and raises `max_model_len` to
@@ -114,7 +114,7 @@ math and IF against `pass@8`, code against `rev@8`.
 
 Qwen3 sampling is fixed at `temp=0.7, top_p=1.0, top_k=-1`.
 
-### Resulting cell names
+### Resulting run names
 
 ```
 pass8_mt16384_yarn4_flexeng
@@ -124,7 +124,7 @@ flex8_lam0.8_alpha1e-05_yarn2                               Qwen3 IF
 flex8_lam0.2_alpha1e-06_mt8192_yarn2_rev                    Qwen3 code (reverse)
 ```
 
-## 4. One cell per family
+## 4. One run per family
 
 ```bash
 # Qwen3 — math, FLEx
@@ -141,7 +141,7 @@ python scripts/core/run_eval.py \
   --flex_lambda 0.2 --flex_alpha 1e-04 \
   --tp 1 --max_model_len 32768 --max_tokens 4096
 
-# Qwen3 — LiveCodeBench, FLEx (the one reverse-contrast cell)
+# Qwen3 — LiveCodeBench, FLEx (the one reverse-contrast run)
 python scripts/core/run_eval.py \
   --model "$MODELS_DIR/Qwen3-8B" --model_name Qwen3-8B \
   --eval livecodebench_v6_1055 --temp 0.7 --k 8 --seed 42 --mode flex8 \
@@ -155,7 +155,7 @@ python scripts/core/run_eval.py ... --mode rev8  --force_flex_engine
 
 Each run writes `summary.json` (with `pass_at_k`), `raw.jsonl` (one record per
 problem × turn) and `config.json` under
-`$RESULTS_ROOT/{model_name}/{eval}/temp{T}/{cell_name}/`.
+`$RESULTS_ROOT/{model_name}/{eval}/temp{T}/{run_name}/`.
 
 The math evals are small — 30–33 problems, so one problem is ~3 pp. Average
 over 5 or more seeds before reading an effect size.
@@ -179,14 +179,14 @@ Nothing is tied to a particular cluster. Generate a command file, then submit
 it as a Slurm job array:
 
 ```bash
-python scripts/launch/make_cells.py \
+python scripts/launch/make_runs.py \
     --model "$MODELS_DIR/Qwen3-8B" --eval aime25 --arm flex \
-    --lam 0.2 0.4 0.6 0.8 --alpha 1e-3 1e-5 --seed 42 43 44 > cells.txt
+    --lam 0.2 0.4 0.6 0.8 --alpha 1e-3 1e-5 --seed 42 43 44 > runs.txt
 
-GPUS=1 TIME=24:00:00 bash scripts/launch/submit.sh cells.txt
+GPUS=1 TIME=24:00:00 bash scripts/launch/submit.sh runs.txt
 ```
 
-`make_cells.py` applies the per-domain defaults, so you pass only what varies;
+`make_runs.py` applies the per-domain defaults, so you pass only what varies;
 `--shards N` splits the problem set across N tasks. `submit.sh` passes only
 portable sbatch options:
 
@@ -198,5 +198,5 @@ portable sbatch options:
 | `GPU_FLAG` | `--gpus-per-task=$GPUS`; set to `--gres=gpu:N` on older Slurm |
 
 `DRYRUN=1` prints the sbatch line without submitting. Slurm is not required —
-the command file is just shell, so `bash cells.txt` or
-`parallel -j4 < cells.txt` work too.
+the command file is just shell, so `bash runs.txt` or
+`parallel -j4 < runs.txt` work too.

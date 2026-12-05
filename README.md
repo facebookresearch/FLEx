@@ -46,7 +46,7 @@ scripts/
                 lcb_verify.py / verify_pool_lcb.py     code
                 ifbench_verify.py / verify_pool_ifbench.py   instruction following
   data_prep/  download + normalise the six evaluation sets
-  launch/     config.sh, activate_env.sh, make_cells.py, submit.sh
+  launch/     config.sh, activate_env.sh, make_runs.py, submit.sh
 METHOD.md     how the method works and why it is wired this way
 requirements.txt
 ```

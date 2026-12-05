@@ -5,9 +5,9 @@
 
 """Emit one run_eval.py command per line, for scripts/launch/submit.sh.
 
-    python scripts/launch/make_cells.py --model <path> --eval aime25 \
-        --arm flex --lam 0.2 0.4 --alpha 1e-3 1e-5 > cells.txt
-    bash scripts/launch/submit.sh cells.txt
+    python scripts/launch/make_runs.py --model <path> --eval aime25 \
+        --arm flex --lam 0.2 0.4 --alpha 1e-3 1e-5 > runs.txt
+    bash scripts/launch/submit.sh runs.txt
 
 Defaults (lambda, alpha, direction, length, rope scaling) follow REPRODUCE.md
 and are resolved from --eval AND the model family, because the optimum moves
@@ -41,7 +41,7 @@ QWEN3_YARN = {"math": 4.0, "if": 2.0, "code": 2.0}
 
 # (family, domain) -> (lambda, alpha, direction). The optimum MOVES ACROSS
 # FAMILIES, so applying Qwen3's config to another family misreads the method.
-# Qwen3 on code is the only cell where reverse wins; everything else is forward.
+# Qwen3 on code is the only combination where reverse wins; all others forward.
 FLEX_HP = {
     ("qwen3",     "math"): (0.8, 1e-3, "forward"),
     ("qwen3",     "if"):   (0.8, 1e-5, "forward"),

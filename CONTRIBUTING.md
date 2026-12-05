@@ -9,14 +9,14 @@ that.
 
 Useful things to report:
 
-- a documented command that does not run, or produces a different cell name
+- a documented command that does not run, or produces a different run name
   than `REPRODUCE.md` says it should
 - numbers that differ from the paper by more than the noise floor (see the
   reproducibility caveats in `REPRODUCE.md` — vLLM is not bit-reproducible
   run-to-run, and the small math evals carry ~3 pp per problem)
 - a model family that fails to load or renders its chat template incorrectly
 
-Please include the exact `run_eval.py` invocation, the resulting cell
+Please include the exact `run_eval.py` invocation, the resulting run
 directory name, and the vLLM and torch versions.
 
 ## Pull requests

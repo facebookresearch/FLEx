@@ -67,3 +67,7 @@ data/cache/
 
 # External benchmark checkouts (not our code). LiveCodeBench/ is above.
 IFBench/
+
+# Local cluster harness used to verify the release; never part of the tree.
+*.sbatch
+install.log
