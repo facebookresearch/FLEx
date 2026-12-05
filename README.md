@@ -30,10 +30,11 @@
 
 <img src="media/FLEx-animated.gif" alt="FLEx: a clean context and a failure-conditioned context are decoded together, their logits contrasted at every token, and each failed attempt is appended to the failure context" width="880">
 
-Show a model its failed attempt and it writes the same mistake again. FLEx
-decodes a clean copy alongside, then pushes every token away from what the
-failure-primed copy wants. Solve rates clear both independent sampling and
-sequential revision across eight models and six evaluations.
+When models revisit their failed attempts, they often end up repeating the same
+mistakes. FLEx takes a different approach: instead of directly revising a failed
+solution, it uses the failure as a signal to guide decoding away from past
+mistakes. Across eight models and six evaluations, FLEx consistently outperforms
+both independent sampling and sequential revision.
 
 ## 📈 Results
 
