@@ -1,0 +1,48 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This source code is licensed under the Apache License, Version 2.0
+# found in the LICENSE file in the root directory of this source tree.
+
+# vllm, torch+cu128 and the cloned LiveCodeBench / IFBench checkouts do not
+# install on a CPU runner and the repo ships no tests, so nothing here imports
+# FLEx. This runs the dependency-free half of the pre-submit list in
+# CONTRIBUTING.md: syntax, undefined names, license headers.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'   # matches README.md
+
+      - name: Syntax
+        run: |
+          python -m compileall -q scripts
+          git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+
+      - name: Lint
+        # Errors only. The default rule set flags pre-existing style nits;
+        # widening the selection is a separate cleanup.
+        run: |
+          pip install ruff==0.17.6
+          ruff check --select E9,F63,F7,F82 --target-version py311 scripts
+
+      - name: License headers
+        run: |
+          status=0
+          for f in $(git ls-files '*.py' '*.sh'); do
+            head -5 "$f" | grep -q 'Copyright (c) Meta Platforms, Inc. and affiliates.' \
+              || { echo "::error file=$f::missing license header"; status=1; }
+          done
+          exit $status
