@@ -9,8 +9,7 @@ Concatenates test.jsonl..test6.jsonl from the local HF cache (already
 present after `hf_hub_download` for v6), applies the same prompt-rendering
 logic, and writes data/livecodebench_v6_1055.jsonl.
 
-Row keys match livecodebench_v6_150.jsonl exactly so run_eval.py can consume
-it without changes.
+Row keys match the schema run_eval.py expects, so it consumes the output as-is.
 """
 import os as _os
 FLEX_ROOT = _os.environ.get("FLEX_ROOT") or _os.path.dirname(_os.path.dirname(

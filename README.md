@@ -28,6 +28,8 @@
 
 ---
 
+<img src="media/FLEx-animated.gif" alt="FLEx: a clean context and a failure-conditioned context are decoded together, their logits contrasted at every token, and each failed attempt is appended to the failure context" width="880">
+
 Reference implementation of **FLEx**, a token-level contrastive-decoding method
 for multi-turn revision. At each revision turn the model runs two contexts in
 parallel and extrapolates away from the one that has seen its own failures.
@@ -48,7 +50,15 @@ in-flight requests inside a *single* vLLM engine, paired by a batch-level
 `LogitsProcessor`, so a turn costs one forward pass over two sequences rather
 than two separate decodes.
 
-## Quick start
+## 📈 Results
+
+<img src="media/flex-scaling.gif" alt="Cumulative solve rate versus k for pass@k, rev@k and FLEx@k across eight models" width="880">
+
+Cumulative solve rate under test-time scaling, averaged over six evaluations in
+three reasoning domains. FLEx beats both baselines at every scale, on dense and
+MoE Qwen3 alike and on two further model families.
+
+## 🚀 Quick start
 
 ```bash
 pip install -r requirements.txt           # see the vLLM pin note inside
@@ -84,7 +94,7 @@ different samples, so never mix them in one comparison.
 See [METHOD.md](METHOD.md) for how it works and [REPRODUCE.md](REPRODUCE.md)
 for the per-domain hyperparameters.
 
-## Environment
+## 📦 Environment
 
 `pip install -r requirements.txt`. Python 3.11.
 
@@ -97,7 +107,7 @@ two streams, degrading FLEx into ordinary sampling without raising.
 torch/vision/audio come from the cu128 index and must be installed first;
 `scripts/launch/activate_env.sh` handles the `LD_LIBRARY_PATH` glue.
 
-## Scope
+## 🗂️ Scope
 
 This repository ships the algorithm, the evaluation runner, and the verifiers.
 
@@ -133,7 +143,7 @@ IFBench and LiveCodeBench also need their upstream repos cloned, because both
 graders are imported by path — `setup_benchmarks.sh` does that and pins them.
 Result roots (`results*/`) are not in the repo; they run to several TB.
 
-## Portability
+## 🔧 Portability
 
 Nothing is hardcoded to a particular cluster.
 
@@ -150,7 +160,7 @@ Scheduler settings are read only by `submit.sh`; unset means the flag is not
 passed. `run_eval.py` needs none of them and runs standalone. Override by
 exporting, or via a git-ignored `.env` at the repo root.
 
-## License
+## ⚖️ License
 
 Apache License 2.0; see [LICENSE](LICENSE).
 
