@@ -77,6 +77,14 @@ the same way.
 | IFBench | `ifbench_test` | 300 | `ifbench_verify.py` + `verify_pool_ifbench.py` | which-failed |
 | LiveCodeBench v6 | `livecodebench_v6_1055` | 1055 | `lcb_verify.py` + `verify_pool_lcb.py` | execution |
 
+> [!WARNING]
+> Grading LiveCodeBench **executes model-generated Python as you**, with your
+> filesystem, credentials and network. `verify_lcb_one.py` caps memory and CPU
+> and dies with its parent, but it is not a sandbox — upstream LiveCodeBench's
+> `reliability_guard()` says so itself. Run it in a container or a throwaway
+> VM. Note also that execution feedback hands the model the input and expected
+> output of a hidden test it is then graded on; this is upstream behaviour.
+
 `--eval` also accepts `imobench2`, the pre-release alias for `imo_answerbench`
 (hidden from `--help`, same 400 problems). The token you pass appears in the
 output path, so the old name resumes an old run and the new one starts fresh.

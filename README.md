@@ -102,6 +102,13 @@ torch/vision/audio come from the cu128 index and must be installed first;
 
 This repository ships the algorithm, the evaluation runner, and the verifiers.
 
+> [!WARNING]
+> `--eval livecodebench_v6_1055` **executes model-generated Python on your
+> machine.** The verifier applies memory, CPU and die-with-parent limits, but
+> it is not a sandbox: generated code runs as you, with your filesystem,
+> credentials and network. This matches upstream LiveCodeBench. Run code
+> evaluations inside a container or a throwaway VM with no credentials mounted.
+
 | | |
 |---|---|
 | **model families** | Qwen3, granite-3.3, Ministral-3 |

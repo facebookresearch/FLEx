@@ -12,14 +12,27 @@ Usage:
 Called via subprocess.run from CodeVerifyPool, which isolates LCB's
 multiprocessing.Process + signal.SIGALRM from vLLM's asyncio loop.
 
+WARNING: THIS IS NOT A SECURITY SANDBOX. It runs model-generated Python as the
+invoking user, with that user's filesystem, credentials and network. Upstream
+LiveCodeBench's reliability_guard() nulls a handful of names (os.system,
+subprocess.Popen, shutil.rmtree) but leaves open(), pathlib, socket and
+importlib.reload intact, so any of them is trivially restored by generated
+code. The limits below are resource guards against PATHOLOGICAL code, not
+defences against hostile code. Run code evaluations in a container or a
+throwaway VM with no credentials mounted.
+
 Pathological candidate code can allocate 100+ GB or loop forever, and the
 inner --timeout only kills the leaf subprocess. Three limits are applied at
-startup, and inherit to LCB's per-test grandchildren via fork:
-  1. PR_SET_PDEATHSIG(SIGKILL) -- the kernel kills this process when its
-     parent dies, so a verifier can never be orphaned onto PID 1.
+startup:
+  1. PR_SET_PDEATHSIG(SIGKILL) -- the kernel kills THIS process when its
+     parent dies, so a verifier can never be orphaned onto PID 1. It does not
+     inherit: the kernel clears it on fork, so LCB's per-test grandchildren
+     are reaped by the parent's os.killpg in verify_pool_lcb.py instead.
   2. RLIMIT_AS = 8 GB -- pathological code hits MemoryError rather than
      eating the node. 8-32x the typical competitive-programming ceiling.
+     Inherits across fork.
   3. RLIMIT_CPU = 60 s -- SIGXCPU fires even if the wall-clock timeout misses.
+     Inherits across fork.
 """
 from __future__ import annotations
 import ctypes, json, os, resource, signal, sys, argparse

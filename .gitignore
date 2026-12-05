@@ -49,7 +49,8 @@ results*
 # Hydra run dirs
 outputs/
 
-# Scratch files dropped in the repo root by sandboxed LCB test execution
+# Scratch files dropped in the repo root by LCB test execution. That execution
+# is NOT sandboxed -- these files are generated code writing into your CWD.
 input.txt
 good_strings_cache.txt
 
