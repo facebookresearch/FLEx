@@ -144,9 +144,8 @@ Each run writes `summary.json` (with `pass_at_k`), `raw.jsonl` (one record per
 problem × turn) and `config.json` under
 `$RESULTS_ROOT/{model_name}/{eval}/temp{T}/{cell_name}/`.
 
-vLLM is not run-to-run reproducible: ~42% of turn-0 answers differ between
-same-seed runs, and the rate grows with tensor parallelism. On a 30-problem eval
-one problem is ~3 pp, so add seeds rather than reading a single cell.
+The math evals are small — 30–33 problems, so one problem is ~3 pp. Average
+over 8 or more seeds before reading an effect size.
 
 ## 5. Long chains (k > 8)
 
