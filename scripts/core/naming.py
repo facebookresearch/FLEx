@@ -101,7 +101,7 @@ def mode_dir(
     # Reverse contrast: extrapolate away from the clean context instead. Only
     # encoded when non-default.
     if flex_direction is not None and flex_direction != "forward":
-        name += "_rev"
+        name += "_reverse"
 
 
     # Shard tag is an INFIX — see the module docstring.
@@ -111,7 +111,7 @@ def mode_dir(
             name += f"_shard{i}of{n}"
 
     # Baselines run on the FLEx engine. Default-engine and FLEx-engine baselines
-    # differ by several points on maj@k, so they must not share a directory.
+    # produce different samples, so they must not share a directory.
     if force_flex_engine:
         name += "_flexeng"
 

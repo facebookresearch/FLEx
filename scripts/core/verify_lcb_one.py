@@ -59,7 +59,7 @@ def main():
         passed, md = verify_code(inp["gold"], inp["gen"], timeout=args.timeout)
     except MemoryError as e:
         # RLIMIT_AS was hit while the verifier itself allocated (rare) —
-        # classify as runtime error so the model sees an informative verdict.
+        # classify as runtime error so the model sees an informative feedback.
         passed = False
         md = {"error_code": -4, "error": f"verifier MemoryError (self-defense RLIMIT_AS): {e}",
               "inputs": "", "output": "", "expected": ""}

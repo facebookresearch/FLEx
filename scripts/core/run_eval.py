@@ -13,7 +13,7 @@ answer, correctness, timing -- plus a summary.json of aggregate metrics:
 Modes:
   pass8: k independent samples per problem (vllm n=k).
   rev8:  sequential. Turn 0 is a fresh attempt; turns 1..k-1 are each
-         prepended with a verdict naming the previous wrong answer, and stop
+         prepended with a feedback naming the previous wrong answer, and stop
          early once a turn is correct. History is carried as multi-turn chat
          rather than KV-cache continuation -- equivalent at this n.
   flex8: rev8's pairing, with the contrastive combine applied at sampling.
@@ -218,15 +218,15 @@ def _history_content(text: str, ans) -> str:
     return text if text.strip() else " "
 
 
-def _render_history_for_next_turn(tok, msgs_with_prior_assistant_and_verdict,
+def _render_history_for_next_turn(tok, msgs_with_prior_assistant_and_feedback,
                                     *, enable_thinking: bool = False) -> str:
-    """Render a chat history ending in [..., assistant_prior, user_verdict].
+    """Render a chat history ending in [..., assistant_prior, user_feedback].
 
     `msgs` is the standard chat history; the next turn generates from the
     appended generation prompt.
     """
     return tok.apply_chat_template(
-        msgs_with_prior_assistant_and_verdict,
+        msgs_with_prior_assistant_and_feedback,
         tokenize=False, add_generation_prompt=True,
         enable_thinking=enable_thinking,
     )
@@ -380,9 +380,9 @@ def run_pass(llm, sp_factory, problems, prompts, k, pool: VerifyPool):
         for k_idx, comp in enumerate(out.outputs):
             ans = extract_answer(comp.text)
             flat_jobs.append((pidx, k_idx, gold, ans))
-    verdicts = pool.verify_many([(g, a) for _, _, g, a in flat_jobs])
+    results = pool.verify_many([(g, a) for _, _, g, a in flat_jobs])
     records = []
-    for (pidx, turn, gold, ans), v in zip(flat_jobs, verdicts):
+    for (pidx, turn, gold, ans), v in zip(flat_jobs, results):
         comp = outs[pidx].outputs[turn]
         records.append({
             "problem_idx": problems[pidx]["idx"],
@@ -398,34 +398,22 @@ def run_pass(llm, sp_factory, problems, prompts, k, pool: VerifyPool):
     return records, gen_time
 
 
-# --- how a prior wrong answer is rendered inside a verdict ----------------
+# --- how a prior wrong answer is rendered inside the feedback -------------
 #
-# repr(ans) wraps a LaTeX answer in quotes before the model sees it. The
-# style is selectable because changing it changes generation, not just display.
-_VERDICT_ANSWER_STYLE = "legacy"
-# Back-compat alias kept so any external caller poking the old global still works.
-_VERDICT_ANSWER_REPR = True
-
-
-def _quote(s: str) -> str:
-    """repr()-shaped quoting WITHOUT repr()'s backslash/escape expansion."""
-    return "'" + s + "'"
+# repr() wraps a LaTeX answer in quotes before the model sees it, and doubles
+# any backslash. That changes generation, not just display, so it is kept
+# exactly as the published runs had it.
 
 
 def _wrong_store(ans: str) -> str:
-    """The form in which a wrong answer is accumulated into histories[i]['prior_wrongs'].
-
-    Only "legacy" stores a Python literal; the other styles store the plain answer.
-    """
-    return repr(ans) if _VERDICT_ANSWER_STYLE == "legacy" else ans
+    """The form a wrong answer is accumulated in as histories[i]['prior_wrongs']."""
+    return repr(ans)
 
 
 def _wrong_restore(w: str) -> str:
     """Inverse of _wrong_store: recover the plain answer string."""
     if not w:
         return ""
-    if _VERDICT_ANSWER_STYLE != "legacy":
-        return w
     import ast
     try:
         return ast.literal_eval(w)
@@ -434,47 +422,36 @@ def _wrong_restore(w: str) -> str:
 
 
 def _ans_disp(ans: str) -> str:
-    """How a wrong answer is SHOWN to the model inside a verdict sentence."""
-    if not ans:
-        return "(no boxed answer)"
-    if _VERDICT_ANSWER_STYLE == "legacy":
-        return repr(ans)
-    if _VERDICT_ANSWER_STYLE == "quoted":
-        return _quote(ans)
-    return ans
+    """How a wrong answer is SHOWN to the model inside a feedback sentence."""
+    return repr(ans) if ans else "(no boxed answer)"
 
 
 def _wrongs_disp(prior_wrongs: list[str]) -> str:
-    """How the accumulated wrong-answer LIST is rendered inside a verdict.
+    """How the accumulated wrong-answer LIST is rendered inside the feedback.
 
-    Under "legacy" the entries are already repr()'d; under the other styles they are
-    plain, so quote them here to keep the rendered sentence the same shape.
+    The entries are already repr()'d by _wrong_store.
     """
-    if _VERDICT_ANSWER_STYLE == "plain":
-        return ", ".join(prior_wrongs)
-    if _VERDICT_ANSWER_STYLE == "quoted":
-        return ", ".join(_quote(w) for w in prior_wrongs)
     return ", ".join(prior_wrongs)
 
 
-def _verdict_text(ans: str, prior_wrongs: list[str],
+def _feedback_text(ans: str, prior_wrongs: list[str],
                   code_metadata: dict = None) -> str:
     """Build the user turn text shown after a wrong answer.
 
     For LCB evals, wording branches on _CODE_FEEDBACK_MODE:
-      - "generic": short "your code is wrong" verdict (matches math-baseline shape)
+      - "generic": short "your code is wrong" feedback (matches math-baseline shape)
       - "execution": LCB-style detailed feedback using code_metadata
     """
     if _EVAL_NAME and _EVAL_NAME.startswith("livecodebench"):
-        from lcb_verify import format_execution_verdict, format_generic_verdict
+        from lcb_verify import format_execution_feedback, format_generic_feedback
         if _CODE_FEEDBACK_MODE == "execution" and code_metadata:
-            return format_execution_verdict(code_metadata)
-        return format_generic_verdict()
+            return format_execution_feedback(code_metadata)
+        return format_generic_feedback()
     if _EVAL_NAME == "ifbench_test":
-        from ifbench_verify import format_which_failed_verdict, format_ifbench_generic_verdict
+        from ifbench_verify import format_which_failed_feedback, format_ifbench_generic_feedback
         if _IF_FEEDBACK_MODE == "which_failed" and code_metadata:
-            return format_which_failed_verdict(code_metadata)
-        return format_ifbench_generic_verdict()
+            return format_which_failed_feedback(code_metadata)
+        return format_ifbench_generic_feedback()
     ans_disp = _ans_disp(ans)
     return (
         f"Your previous answer of {ans_disp} is incorrect. "
@@ -488,7 +465,7 @@ def _build_random_k_msgs(question, pid, traces, wrongs, *, seed, turn, K):
     is directly comparable to FLEx@k.
 
     Samples K past failed traces, reproducible per (seed, pid, turn), with
-    right-aligned verdicts. K<=0 or no traces -> bare [system, user] (== pass@1).
+    right-aligned feedback messages. K<=0 or no traces -> bare [system, user] (== pass@1).
     """
     import ast, random
     K = int(K)
@@ -518,7 +495,7 @@ def _build_random_k_msgs(question, pid, traces, wrongs, *, seed, turn, K):
     for j_iter, (tr, w) in enumerate(zip(kept_traces, kept_wrongs)):
         w_ans = _wrong_restore(w)
         wrongs_so_far = [ww for ww in kept_wrongs[:j_iter + 1] if ww]
-        v_text = _verdict_text(w_ans, wrongs_so_far)
+        v_text = _feedback_text(w_ans, wrongs_so_far)
         msgs.append({"role": "assistant", "content": _nonempty(tr)})
         msgs.append({"role": "user", "content": v_text})
     return msgs
@@ -589,9 +566,9 @@ def run_revision(llm, tok, sp_factory, problems, k, pool: VerifyPool,
             comp = outs[j].outputs[0]
             ans = extract_answer(comp.text)
             flat.append((i, comp, ans, problems[i]["gold"]))
-        verdicts = pool.verify_many([(g, a) for _, _, a, g in flat])
+        results = pool.verify_many([(g, a) for _, _, a, g in flat])
         code_meta = getattr(pool, "last_metadata", None) or [{}] * len(flat)
-        for (i, comp, ans, gold), v, md in zip(flat, verdicts, code_meta):
+        for (i, comp, ans, gold), v, md in zip(flat, results, code_meta):
             is_correct = v is True
 
             # Strip <think> before replaying the turn as history, otherwise the
@@ -624,8 +601,8 @@ def run_revision(llm, tok, sp_factory, problems, k, pool: VerifyPool,
             # Append the next-turn user prompt. Verifier-based (default): only after a
             # every turn regardless of correctness, since we can't know it's right.
             if not is_correct:
-                verdict = _verdict_text(ans, histories[i]["prior_wrongs"], code_metadata=md)
-                histories[i]["msgs"].append({"role": "user", "content": verdict})
+                feedback = _feedback_text(ans, histories[i]["prior_wrongs"], code_metadata=md)
+                histories[i]["msgs"].append({"role": "user", "content": feedback})
     return all_records, total_gen_time
 _COMPILE_USER_PROMPT = (
     "Summarize the attempted solution above without evaluating or correcting it. "
@@ -667,7 +644,7 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
 
     Each turn submits two paired requests per active problem to a single
     llm.generate call -- clean = [system, problem], failure_stream = [system,
-    problem, wrongs..., verdicts...]. FlexLogitsProcessor pairs the rows via
+    problem, wrongs..., feedback messages...]. FlexLogitsProcessor pairs the rows via
     SamplingParams.extra_args and overwrites both with a one-hot at the
     contrastively-sampled token, keeping the two KV caches in lockstep.
 
@@ -687,7 +664,7 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
             {"role": "user", "content": p["question"] + _user_suffix()},
         ]
         # The failure-filled context starts as a copy of the clean one and
-        # accumulates each failed attempt and its verdict as turns progress.
+        # accumulates each failed attempt and its feedback as turns progress.
         failure_msgs = list(clean_msgs)
         histories.append({
             "clean_msgs": clean_msgs,
@@ -725,8 +702,8 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                 comp = outs[j].outputs[0]
                 ans = extract_answer(comp.text)
                 gold = problems[i]["gold"]
-                verdicts = pool.verify_many([(gold, ans)])
-                v = verdicts[0]
+                results = pool.verify_many([(gold, ans)])
+                v = results[0]
                 md_here = (getattr(pool, "last_metadata", None) or [{}])[0]
                 is_correct = v is True
                 history_content = _strip_thinking(comp.text, fallback_ans=ans)
@@ -751,11 +728,11 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                 })
                 if is_correct:
                     histories[i]["done"] = True
-                # Append the failure_stream verbal verdict: wrong turns always; verifier-free
+                # Append the failure_stream verbal feedback: wrong turns always; verifier-free
                 if not is_correct:
-                    verdict = _verdict_text(ans, histories[i]["prior_wrongs"],
+                    feedback = _feedback_text(ans, histories[i]["prior_wrongs"],
                                             code_metadata=md_here)
-                    histories[i]["failure_msgs"].append({"role": "user", "content": verdict})
+                    histories[i]["failure_msgs"].append({"role": "user", "content": feedback})
             continue
 
         # ----- Revision turn t > 0: contrastive decoding (in-engine) -----
@@ -767,17 +744,17 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
         for i in active_idx:
             pid = problems[i]["idx"]
             if flex_cfg.history_mode == "last_k":
-                # last_k: keep the K most recent failed traces + verdicts.
+                # last_k: keep the K most recent failed traces + feedback messages.
                 # K=0 -> [system, problem] only (control: no failure info).
-                # K=N -> interleave [assistant=trace_i, user=verdict_i].
+                # K=N -> interleave [assistant=trace_i, user=feedback_i].
                 import ast
                 K = int(getattr(flex_cfg, "history_k", 1))
                 traces = histories[i]["failed_traces"]
                 wrongs = histories[i]["prior_wrongs"]
                 # `traces` and `wrongs` are not index-aligned: every failed turn appends a
                 # trace, but only one with an extractable answer appends a wrong. Traces are
-                # matched to verdicts by chronological offset; an unmatched trace gets an
-                # empty verdict, never a neighbour's.
+                # matched to feedback messages by chronological offset; an unmatched trace gets an
+                # empty feedback, never a neighbour's.
                 if K <= 0 or not traces:
                     msgs = [
                         {"role": "system", "content": SYSTEM_PROMPT},
@@ -801,11 +778,11 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                         {"role": "system", "content": SYSTEM_PROMPT},
                         {"role": "user", "content": problems[i]["question"] + _user_suffix()},
                     ]
-                    # verdict text at each step considers cumulative wrongs seen so far
+                    # feedback text at each step considers cumulative wrongs seen so far
                     for j, (tr, w) in enumerate(zip(kept_traces, kept_wrongs)):
                         w_ans = _wrong_restore(w)
                         wrongs_so_far = [ww for ww in kept_wrongs[:j+1] if ww]
-                        v_text = _verdict_text(w_ans, wrongs_so_far)
+                        v_text = _feedback_text(w_ans, wrongs_so_far)
                         msgs.append({"role": "assistant", "content": _nonempty(tr)})
                         msgs.append({"role": "user", "content": v_text})
                 histories[i]["failure_msgs"] = msgs
@@ -868,8 +845,8 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
             response_text = cl_out.text
             ans = extract_answer(response_text)
             gold = problems[i]["gold"]
-            verdicts = pool.verify_many([(gold, ans)])
-            v = verdicts[0]
+            results = pool.verify_many([(gold, ans)])
+            v = results[0]
             md_here = (getattr(pool, "last_metadata", None) or [{}])[0]
             is_correct = v is True
 
@@ -900,9 +877,9 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
             if is_correct:
                 histories[i]["done"] = True
             if not is_correct:
-                verdict = _verdict_text(ans, histories[i]["prior_wrongs"],
+                feedback = _feedback_text(ans, histories[i]["prior_wrongs"],
                                         code_metadata=md_here)
-                histories[i]["failure_msgs"].append({"role": "user", "content": verdict})
+                histories[i]["failure_msgs"].append({"role": "user", "content": feedback})
 
     return all_records, total_gen_time
 
@@ -958,7 +935,7 @@ def main():
     ap.add_argument("--temp", type=float, required=True)
     ap.add_argument("--mode", required=True, choices=["pass8", "rev8", "flex8"],
                     help="pass8 = k independent attempts; rev8 = sequential revision; "
-                         "flex8 = FLEx (twin-context contrastive decoding)")
+                         "flex8 = FLEx (paired-context contrastive decoding)")
     ap.add_argument("--k", type=int, default=8)
     ap.add_argument("--force", action="store_true",
                     help="Overwrite existing config.json in target dir even if knobs "
@@ -995,16 +972,16 @@ def main():
     ap.add_argument("--flex_history", default="accumulate",
                     choices=["accumulate", "last_k", "random_k"],
                     help="What the FAILURE-FILLED context carries. 'accumulate' (default): every "
-                         "prior attempt and verdict. 'last_k'/'random_k': at most --flex_history_k "
+                         "prior attempt and feedback. 'last_k'/'random_k': at most --flex_history_k "
                          "of them. Truncation is required past k=8 -- accumulate overflows the "
                          "context window -- and is also the axis of the K-ablation.")
     ap.add_argument("--flex_history_k", type=int, default=None,
                     help="K for --flex_history last_k/random_k. K=0 means problem only.")
     ap.add_argument("--force_flex_engine", action="store_true",
-                    help="Run a pass8/rev8 baseline on the FLEx engine (twin scheduler + logits "
-                         "processor). Baselines on the default engine are NOT comparable with "
-                         "FLEx -- maj@k differs by several points -- so every published baseline "
-                         "sets this. Adds _flexeng to the run name.")
+                    help="Run a pass8/rev8 baseline on the FLEx engine (paired scheduler + logits "
+                         "processor). The two engines draw different samples, so a "
+                         "default-engine baseline is not comparable with FLEx. Adds "
+                         "_flexeng to the run name.")
 
     # --- rev@k baseline -------------------------------------------------------
     ap.add_argument("--rev_history", default="accumulate", choices=["accumulate", "random_k"],
@@ -1059,15 +1036,6 @@ def main():
                   flush=True)
 
     global _HISTORY_MODE, _EVAL_NAME, _CODE_FEEDBACK_MODE, _IF_FEEDBACK_MODE
-    global _VERDICT_ANSWER_REPR, _VERDICT_ANSWER_STYLE
-    _VERDICT_ANSWER_REPR = (_VERDICT_ANSWER_STYLE == "legacy")   # back-compat alias
-    _VERDICT_STYLE_DESC = {
-        "legacy": "repr(ans)   [LEGACY: backslashes are doubled in the verdict]",
-        "quoted": "'ans'       [minimal fix; bit-identical to legacy for backslash-free answers]",
-        "plain":  "ans         [--verdict_plain_answer; changes every eval incl. AIME]",
-    }
-    print(f"[run_eval] verdict answer rendering = {_VERDICT_STYLE_DESC[_VERDICT_ANSWER_STYLE]}",
-          flush=True)
     _EVAL_NAME = args.eval
     # One feedback mode per eval; not user-selectable.
     _CODE_FEEDBACK_MODE = "execution"
@@ -1229,7 +1197,7 @@ def main():
     extra_llm_kwargs["limit_mm_per_prompt"] = {"image": 0}
     # FLEx engine wiring. flex8 needs it by construction; a pass8/rev8 baseline
     # opts in with --force_flex_engine so its numbers sit on the same numerical
-    # substrate (maj@k differs by several points between the two engines).
+    # substrate (the two engines draw different samples).
     _use_flex_engine = (args.mode == "flex8") or args.force_flex_engine
     if _use_flex_engine:
         # Make scripts/core importable when vLLM resolves the FQCN below, in the
@@ -1242,14 +1210,14 @@ def main():
         from flex_logits_processor import FlexLogitsProcessor
         extra_llm_kwargs["logits_processors"] = [FlexLogitsProcessor]
 
-        # Strict-gate twin scheduler: holds whichever half drifts ahead so the combine
+        # Strict-gate paired scheduler: holds whichever half drifts ahead so the combine
         # only fires at matched decode positions. Required for correctness, not speed
         # -- see METHOD.md.
         extra_llm_kwargs["scheduler_cls"] = "flex_scheduler.FlexScheduler"
         # Sync scheduling: async batch-queue lag reintroduces the same offset the
         # gate exists to prevent.
         extra_llm_kwargs["async_scheduling"] = False
-        print("[run_eval] FLEx engine: twin-v2 strict-gate scheduler (sync) "
+        print("[run_eval] FLEx engine: strict-gate paired scheduler (sync) "
               "+ contrastive logits processor", flush=True)
 
     # YaRN rope scaling, opt-in. Merged onto the model's existing rope block so

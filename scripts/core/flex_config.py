@@ -42,7 +42,7 @@ class FlexConfig:
     # promote clean, suppress the failure-filled stream). "reverse" = (1+λ)·failure_stream − λ·clean.
     direction: str = "forward"
     # What the failure-filled context carries, set from --flex_history:
-    #   "accumulate" (default): every prior attempt and its verdict.
+    #   "accumulate" (default): every prior attempt and its feedback.
     #   "last_k":               the history_k most recent failed attempts.
     #   "random_k":             history_k failed attempts sampled per turn.
     history_mode: str = "accumulate"

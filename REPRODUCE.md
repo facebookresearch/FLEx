@@ -55,12 +55,12 @@ Override locations with `IFBENCH_DIR` / `LCB_DIR`.
 | `rev@k` | `--mode rev8` |
 | FLEx | `--mode flex8` |
 
-`flex8` wires in the contrastive logits processor and the twin scheduler
+`flex8` wires in the contrastive logits processor and the paired scheduler
 automatically. A `pass8`/`rev8` baseline that should sit on the same numerical
 substrate takes `--force_flex_engine` (appends `_flexeng`). The two engines
-differ by several points on `maj@k`, so never mix them inside one `maj@k`
-comparison. The published IFBench and LiveCodeBench baselines all set the flag;
-the math baselines do not, so match whichever set you compare against.
+draw different samples, so never mix them inside one comparison. The published
+IFBench and LiveCodeBench baselines all set the flag; the math baselines do
+not, so match whichever set you compare against.
 
 ## 2. Evaluations and verifiers
 
@@ -121,7 +121,7 @@ pass8_mt16384_yarn4_flexeng
 rev8_mt8192_yarn2_flexeng
 flex8_lam0.8_alpha0.001_mt16384_yarn4                       Qwen3 math
 flex8_lam0.8_alpha1e-05_yarn2                               Qwen3 IF
-flex8_lam0.2_alpha1e-06_mt8192_yarn2_rev                    Qwen3 code (reverse)
+flex8_lam0.2_alpha1e-06_mt8192_yarn2_reverse                Qwen3 code
 ```
 
 ## 4. One run per family

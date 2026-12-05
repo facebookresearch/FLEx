@@ -7,8 +7,8 @@
 
 Interface mirrors lcb_verify.py:
 - verify_ifbench(gold_json, response) -> (all_followed, metadata)
-- format_which_failed_verdict(metadata) -> str
-- format_ifbench_generic_verdict() -> str
+- format_which_failed_feedback(metadata) -> str
+- format_ifbench_generic_feedback() -> str
 """
 from __future__ import annotations
 import os as _os
@@ -105,17 +105,17 @@ def verify_ifbench(gold_json: str, response: str) -> tuple[bool, dict]:
     }
 
 
-def format_which_failed_verdict(metadata: dict) -> str:
+def format_which_failed_feedback(metadata: dict) -> str:
     """List the constraint ids that failed on the last attempt."""
     failed = metadata.get("failed_instruction_ids") if metadata else None
     if not failed:
-        return format_ifbench_generic_verdict()
+        return format_ifbench_generic_feedback()
     ids = ", ".join(f"`{i}`" for i in failed)
     return (f"Your response did not follow the following constraint(s): {ids}. "
             f"Please revise the response to satisfy all constraints and try again.")
 
 
-def format_ifbench_generic_verdict() -> str:
+def format_ifbench_generic_feedback() -> str:
     return ("Your response did not follow all instructions. "
             "Please revise the response to satisfy all constraints and try again.")
 

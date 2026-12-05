@@ -10,7 +10,7 @@ Uses ThreadPoolExecutor to run subprocess calls in parallel — each subprocess
 independently spawns its own multiprocessing.Process + signal.SIGALRM, so
 there's no nesting inside vLLM's asyncio loop.
 
-Also exports per-pair metadata (needed for execution-feedback verdicts) via
+Also exports per-pair metadata (needed for execution feedback) via
 a separate `verify_many_with_meta` method.
 """
 from __future__ import annotations
@@ -88,7 +88,7 @@ class CodeVerifyPool:
     per_test_timeout: int = 6         # passed to LCB's check_correctness
     subproc_wall_timeout: float = 180  # total wall time per verification call
 
-    # Store last metadata per call so revision loop can read it for verdicts.
+    # Store last metadata per call so revision loop can read it for feedback messages.
     _last_metadata: dict = None
 
     def __post_init__(self):

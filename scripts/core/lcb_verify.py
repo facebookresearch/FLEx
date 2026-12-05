@@ -9,7 +9,7 @@
   verify_code(gold_json, generation, timeout=6) -> (passed, metadata)
       gold_json is our JSONL "gold" field:
       {"inputs": [...], "outputs": [...], "fn_name": str|None}
-  format_execution_verdict(metadata) -> str   LCB-style feedback text
+  format_execution_feedback(metadata) -> str   LCB-style feedback text
 
 Called from a subprocess (verify_lcb_one.py) so LCB's multiprocessing +
 SIGALRM never nests inside vLLM's asyncio loop.
@@ -75,7 +75,7 @@ def verify_code(gold_json: str, generation: str, timeout: int = 6) -> tuple[bool
 
     Returns (all_passed, metadata_dict). metadata_dict is what LCB's
     check_correctness sets and what get_check_prompt consumes to format the
-    execution verdict.
+    execution feedback.
     """
     from lcb_runner.evaluation.compute_code_generation_metrics import check_correctness
 
@@ -108,7 +108,7 @@ def verify_code(gold_json: str, generation: str, timeout: int = 6) -> tuple[bool
     # result_list is [1 or 0 or -1..-4 per test]. All must be 1 (True) for pass.
     all_pass = all(r == True or r == 1 for r in result_list)
     # metadata_list is a list of per-test metadata dicts (or a single dict).
-    # For the verdict we want the FIRST failure's metadata.
+    # For the feedback we want the FIRST failure's metadata.
     md = {}
     if isinstance(metadata_list, list) and metadata_list:
         # metadata_list may be a list-of-lists or list-of-dicts depending on how LCB stored it
@@ -120,14 +120,14 @@ def verify_code(gold_json: str, generation: str, timeout: int = 6) -> tuple[bool
             md = metadata_list[0] if isinstance(metadata_list[0], dict) else {}
     elif isinstance(metadata_list, dict):
         md = metadata_list
-    # Truncate long IO for the verdict to avoid blowing context
+    # Truncate long IO for the feedback to avoid blowing context
     for key in ("inputs", "output", "expected"):
         if key in md and isinstance(md[key], str) and len(md[key]) > 500:
             md[key] = md[key][:250] + "  ...[truncated]...  " + md[key][-100:]
     return all_pass, md
 
 
-def format_execution_verdict(metadata: dict) -> str:
+def format_execution_feedback(metadata: dict) -> str:
     """Turn metadata into 'The above code is incorrect and got X' text.
 
     LCB's own get_check_prompt has annoying side-imports; we recreate its
@@ -169,8 +169,8 @@ def format_execution_verdict(metadata: dict) -> str:
     return "\n".join(parts)
 
 
-def format_generic_verdict() -> str:
-    """Content-free verdict. Fallback when no execution metadata is available."""
+def format_generic_feedback() -> str:
+    """Content-free feedback. Fallback when no execution metadata is available."""
     return ("The above Python code is incorrect: it did not pass the provided test cases. "
             "Please try again, reasoning step by step, and place your complete Python solution "
             "inside a single ```python ... ``` code block.")

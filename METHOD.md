@@ -18,7 +18,7 @@ Run two contexts per turn against the same model:
 - **clean context** `H_c = x` — the problem alone, **fixed** for the whole run.
   It never accumulates history, so every turn reads as a fresh solve.
 - **failure-filled context** `H_f = [x; y⁽¹⁾; f⁽¹⁾; …; y⁽ᵗ⁾; f⁽ᵗ⁾]` — the same
-  opener plus every prior attempt `y` and the verdict `f` it earned.
+  opener plus every prior attempt `y` and the feedback `f` it earned.
 
 At each decoding step, combine their logits and sample from the result:
 

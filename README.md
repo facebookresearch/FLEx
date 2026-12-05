@@ -7,7 +7,7 @@ parallel and extrapolates away from the one that has seen its own failures.
 - **clean context** `H_c = x` — the problem alone. **Fixed** for the whole run:
   it never accumulates history, so every turn reads as a fresh solve.
 - **failure-filled context** `H_f = [x; y⁽¹⁾; f⁽¹⁾; …; y⁽ᵗ⁾; f⁽ᵗ⁾]` — the same
-  opener plus every prior attempt and the verdict it earned.
+  opener plus every prior attempt and the feedback it earned.
 
 Logits are combined at sampling time:
 
@@ -99,12 +99,12 @@ The three arms:
 |---|---|
 | `pass@k` | `--mode pass8` — k independent attempts |
 | `rev@k` | `--mode rev8` — sequential revision, no contrast |
-| **FLEx** | `--mode flex8` — twin-context contrastive decoding |
+| **FLEx** | `--mode flex8` — paired-context contrastive decoding |
 
-`flex8` wires in the contrastive logits processor and the twin scheduler
+`flex8` wires in the contrastive logits processor and the paired scheduler
 automatically. A `pass8`/`rev8` baseline on the same numerical substrate takes
-`--force_flex_engine`, which appends `_flexeng` — the two engines differ by
-several points on `maj@k`, so never mix them in one comparison.
+`--force_flex_engine`, which appends `_flexeng` — the two engines draw
+different samples, so never mix them in one comparison.
 
 See [METHOD.md](METHOD.md) for how it works and [REPRODUCE.md](REPRODUCE.md)
 for the per-domain hyperparameters.
