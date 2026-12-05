@@ -30,25 +30,14 @@
 
 <img src="media/FLEx-animated.gif" alt="FLEx: a clean context and a failure-conditioned context are decoded together, their logits contrasted at every token, and each failed attempt is appended to the failure context" width="880">
 
-Reference implementation of **FLEx**, a token-level contrastive-decoding method
-for multi-turn revision. At each revision turn the model runs two contexts in
-parallel and extrapolates away from the one that has seen its own failures.
-
-- **clean context** `H_c = x` — the problem alone. **Fixed** for the whole run:
-  it never accumulates history, so every turn reads as a fresh solve.
-- **failure-filled context** `H_f = [x; y⁽¹⁾; f⁽¹⁾; …; y⁽ᵗ⁾; f⁽ᵗ⁾]` — the same
-  opener plus every prior attempt and the feedback it earned.
-
-Logits are combined at sampling time:
-
-```
-z = (1 + λ)·z_c − λ·z_f        masked to  { v : z_c(v) ≥ log α + max z_c }
-```
-
-The mask is the α-plausibility constraint of Li et al. (2023). Both contexts are
-in-flight requests inside a *single* vLLM engine, paired by a batch-level
-`LogitsProcessor`, so a turn costs one forward pass over two sequences rather
-than two separate decodes.
+Give a model several attempts at a hard problem and the obvious move — show it
+what went wrong and ask again — usually backfires: it re-reads its own failed
+attempt and writes a close variant. FLEx decodes two copies of the model side
+by side, one that has seen the failures and one that has not, and at each token
+steers away from whatever the failure-primed copy wants. That keeps the
+information in the failures without imitating them, lifting the solve rate
+above both independent sampling and ordinary revision across eight models and
+six evaluations; this repository is the reference implementation.
 
 ## 📈 Results
 
