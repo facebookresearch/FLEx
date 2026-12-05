@@ -946,9 +946,7 @@ def main():
     ap.add_argument("--min_p", type=float, default=0.0,
                     help="Min-P sampling; 0 = disabled.")
     ap.add_argument("--repetition_penalty", type=float, default=1.0,
-                    help="Repetition penalty (1.0 = disabled). Some families require it "
-                         "left at 1.0 for every published run. Rejected for --mode "
-                         "flex8: see the note on inert sampling knobs in main().")
+                    help="Repetition penalty (1.0 = disabled). Rejected for flex8.")
     ap.add_argument("--max_tokens", type=int, default=8192)
     ap.add_argument("--max_model_len", type=int, default=16384)
     ap.add_argument("--rope_scaling_factor", type=float, default=None,
@@ -993,13 +991,10 @@ def main():
 
 
     ap.add_argument("--out_root", default=str(RESULTS_ROOT),
-                    help="Where results are written. Defaults to $RESULTS_ROOT, "
-                         "else <checkout>/results. Result roots run to several TB.")
+                    help="Defaults to $RESULTS_ROOT, else <checkout>/results.")
     ap.add_argument("--legacy_double_bos", action="store_true",
-                    help="Restore add_special_tokens=True for str prompts, the "
-                         "pre-fix behaviour. Escape hatch for a family whose chat "
-                         "template omits a BOS the tokenizer is expected to supply "
-                         "-- see the BOS-duplication guard above _gen().")
+                    help="Restore add_special_tokens=True for str prompts. For a "
+                         "family whose template omits a BOS the tokenizer supplies.")
     ap.add_argument("--enforce_eager", action="store_true")
     # Mistral-native loading (for models whose HF config isn't auto-resolvable, e.g.
     # Mistral-Small-4 "mistral4" -> MistralLarge3ForCausalLM with llama_4_scaling rope).
@@ -1019,20 +1014,15 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    # Grading this eval runs model-generated Python as the invoking user. Say so
-    # once, up front, rather than leaving it to the docs -- see verify_lcb_one.py.
     if args.eval.startswith("livecodebench"):
         print("[run_eval] WARNING: LiveCodeBench grading EXECUTES model-generated "
               "Python on this machine, as you, with your filesystem, credentials "
               "and network. The verifier caps memory and CPU but is NOT a sandbox. "
               "Run this inside a container or a throwaway VM.", flush=True)
 
-    # FlexLogitsProcessor samples from the combined distribution itself, applying
-    # temperature only, then forces the chosen token as a one-hot -- so vLLM's
-    # own truncation and penalty knobs never see a contrasted step. Every
-    # published run leaves all four at the defaults below, so this rejects
-    # nothing that has been run; it exists so a sweep cannot silently compare a
-    # baseline that honours them against a FLEx arm that does not.
+    # FlexLogitsProcessor samples the combined logits itself with temperature
+    # only, then forces a one-hot, so vLLM never applies these to a contrasted
+    # step. Reject rather than silently ignore.
     if args.mode == "flex8":
         _inert = [("--top_p", args.top_p, 1.0), ("--top_k", args.top_k, -1),
                   ("--min_p", args.min_p, 0.0),
@@ -1101,9 +1091,7 @@ def main():
         print(f"[run_eval] WARNING: BOS-duplication probe failed ({_e!r}); "
               "assuming unaffected family.", flush=True)
         _bos_dup = False
-    # --legacy_double_bos restores the pre-fix encoding, so the run must also
-    # go back to the pre-fix directory name -- tagging it _bosfix would collide
-    # with a genuinely fixed run at the same settings.
+    # Legacy runs keep the pre-fix directory name; _bosfix means fixed.
     _bos_fix_active = _bos_dup and not args.legacy_double_bos
     if _bos_fix_active:
         print("[run_eval] tokenizer duplicates BOS on str prompts; "

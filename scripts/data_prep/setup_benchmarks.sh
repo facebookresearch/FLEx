@@ -61,10 +61,8 @@ PYTHON="${PYTHON:-$([ -x "$FLEX_ROOT/venv/bin/python" ] && echo "$FLEX_ROOT/venv
 clone_at "$IFBENCH_URL" "$IFBENCH_DIR" "$IFBENCH_REV" IFBench
 clone_at "$LCB_URL"     "$LCB_DIR"     "$LCB_REV"     LiveCodeBench
 
-# IFBench's constraint checkers pull in nltk and friends. They are imported
-# lazily at grading time, so a missing one does not surface until after a full
-# generation pass -- install them up front. Not in requirements.txt because the
-# list belongs to the pinned IFBench revision, not to FLEx.
+# The constraint checkers import these lazily, so a missing one surfaces only
+# after a full generation pass.
 if [ -f "$IFBENCH_DIR/requirements.txt" ]; then
   echo "[IFBench] installing grader dependencies (via $PYTHON)"
   "$PYTHON" -m pip install --quiet -r "$IFBENCH_DIR/requirements.txt"

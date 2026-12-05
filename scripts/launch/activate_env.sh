@@ -7,17 +7,12 @@
 # Source before running anything that imports vllm or torch.
 source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 
-# Activate $VENV if it exists. Not required: conda, uv, or an already-active
-# venv all work, and the cu13 glue below keys off whichever interpreter ends up
-# on PATH rather than off this directory.
+# Optional: conda, uv or an already-active venv work too.
 VENV="${VENV:-$FLEX_ROOT/venv}"
 [ -f "$VENV/bin/activate" ] && source "$VENV/bin/activate"
 
 # vllm 0.23 is built against cu13 while torch is cu128, so the cu13 runtime
-# libraries have to be on the loader path explicitly. Ask the active
-# interpreter where its site-packages are instead of guessing a layout --
-# otherwise anyone not using $FLEX_ROOT/venv gets ImportError: libcudart.so.13
-# at the first engine launch.
+# libraries have to be on the loader path explicitly.
 _sp="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null || true)"
 if [ -n "$_sp" ] && [ -d "$_sp/nvidia/cu13/lib" ]; then
     export LD_LIBRARY_PATH="$_sp/nvidia/cu13/lib:${LD_LIBRARY_PATH:-}"
@@ -31,10 +26,7 @@ unset _sp
 export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
 export TOKENIZERS_PARALLELISM=false
 
-# Belt and braces for the rest of the stack. FLEx's own seeding does not need
-# it: the logits processor derives each per-step seed with blake2b, which is
-# independent of PYTHONHASHSEED (flex_logits_processor.py:264). Running
-# run_eval.py without sourcing this file is reproducible.
+# Belt and braces. FLEx seeds with blake2b, so it does not need this.
 export PYTHONHASHSEED=0
 
 if [ "${1:-}" = "--check" ]; then

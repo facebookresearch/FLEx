@@ -69,10 +69,8 @@ drifts ahead. Without it ~47% of combines misalign at turn 1, rising to ~99.9%
 by turn 5 — the method silently degenerates into plain sampling. Async
 scheduling is disabled for the same reason.
 
-One gap remains: the alignment check is length-based, so the *first* decode
-step of each turn is unguarded and may combine against a mid-prefill
-distribution. It is one token per pair per turn; every later token is covered.
-See the docstring in `flex_scheduler.py`.
+One gap remains: the alignment check is length-based, so the first decode step
+of each turn is unguarded — one token per pair per turn.
 
 Cost is one forward pass over two sequences per turn, not two separate decodes.
 

@@ -47,9 +47,8 @@ GPU_FLAG="${GPU_FLAG:---gpus-per-task=$GPUS}"
 mkdir -p "$LOG_DIR"
 
 # Strip blanks and comments so array indices line up with real commands.
-# Stage under LOG_DIR, not mktemp's default: compute nodes have to read this
-# after the job is dequeued, and /tmp is node-local on most clusters. The
-# staged copy must also outlive the queued array, so it is not cleaned up here.
+# Staged under LOG_DIR, not /tmp: compute nodes have to read this, and it must
+# outlive the queued array.
 WORK="$(mktemp -d "$LOG_DIR/submit.XXXXXX")"
 grep -vE '^\s*(#|$)' "$RUNS" > "$WORK/runs"
 N=$(wc -l < "$WORK/runs")

@@ -14,16 +14,10 @@ This is what lets the logits processor assume that when it sees both halves,
 they are at matched positions. Clean's idle ticks during the failure stream's
 prefill are free: it has no forward work at those ticks.
 
-Known gap, first decode step. The add_request pre-gate below is inert: vLLM
-0.23.0 only consults next_decode_eligible_step for already-running requests,
-so it does not hold a request that has not been scheduled yet. The processor's
-own guard is length-based (len(out_ids) equality,
-flex_logits_processor.py:208), and at the first decode step both halves are at
-zero output tokens whether or not they are genuinely aligned -- so that one
-token per pair per turn can be combined against a mid-prefill distribution.
-Every later token is covered. Making the guard positional rather than
-length-based would close it, at the cost of changing the opening token of
-every revision turn and therefore every published number.
+Known gap: the processor's guard compares len(out_ids), which is 0 == 0 at the
+first decode step whether or not both halves are past prefill. One token per
+pair per turn is therefore unguarded. Closing it would change the opening
+token of every turn, and so every published number.
 """
 from __future__ import annotations
 
