@@ -24,7 +24,8 @@
 <br>
 <sup>†</sup>Work done at Meta
 
-[Method](METHOD.md) · [Reproduce](REPRODUCE.md) · [License](LICENSE)
+<!-- TODO: replace the two "#" placeholders below before going public -->
+[Paper](#) · [Blog](#) · [Method](METHOD.md) · [Reproduce](REPRODUCE.md) · [License](LICENSE)
 
 ---
 
@@ -152,8 +153,8 @@ exporting, or via a git-ignored `.env` at the repo root.
 
 ## 📄 Citation
 
-The paper is not yet public. This section will carry the link and a BibTeX
-entry when it is.
+The paper and the blog post are not yet public. This section will carry the
+links and a BibTeX entry when they are.
 
 ## ⚖️ License
 
