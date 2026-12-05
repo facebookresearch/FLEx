@@ -39,9 +39,8 @@ torch_home_*/
 # Tokenizer caches sometimes dropped by transformers
 tokenizer.json.lock
 
-# Analysis output. The published tree ships the algorithm, the runner and the
-# verifiers only; figures, tables and writeups live under archive/ (which these
-# root-anchored patterns do not match).
+# Analysis output. This tree ships the algorithm, the runner and the verifiers
+# only. These patterns are unanchored, so they match at every depth.
 reports/
 mainline_results/
 results*

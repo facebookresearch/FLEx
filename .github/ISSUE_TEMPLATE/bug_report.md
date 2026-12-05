@@ -38,5 +38,7 @@ torch:
 ## Error or log
 
 <!-- Traceback, or the tail of the run log. For a numbers mismatch: what you
-     got vs. the paper, and over how many seeds — the math evals are small
-     enough that one problem is ~3 pp, so average over 5 or more first. -->
+     got, what you expected, and over how many seeds — the math evals are
+     small enough that one problem is ~3 pp, so average over 5 or more first.
+     Include the run directory name; it encodes every knob that moves a score
+     (see REPRODUCE.md section 3). -->

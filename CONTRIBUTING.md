@@ -11,9 +11,9 @@ Useful things to report:
 
 - a documented command that does not run, or produces a different run name
   than `REPRODUCE.md` says it should
-- numbers that differ from the paper by more than the noise floor — vLLM does
-  not sample identically run-to-run, and one problem is ~3 pp on the small math
-  evals, so average over seeds first (`REPRODUCE.md` section 4)
+- numbers that differ from the published results by more than the noise floor
+  — vLLM does not sample identically run-to-run, and one problem is ~3 pp on
+  the small math evals, so average over seeds first (`REPRODUCE.md` section 4)
 - a model family that fails to load or renders its chat template incorrectly
 
 Please include the exact `run_eval.py` invocation, the resulting run

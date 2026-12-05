@@ -93,4 +93,9 @@ FLEx quietly becomes ordinary sampling with plausible-looking output.
 ## References
 
 Li et al. (2023), *Contrastive Decoding: Open-ended Text Generation as
-Optimization* — the α-plausibility mask.
+Optimization*, ACL 2023, [arXiv:2210.15097](https://arxiv.org/abs/2210.15097)
+— the α-plausibility mask.
+
+O'Brien & Lewis (2023), *Contrastive Decoding Improves Reasoning in Large
+Language Models*, [arXiv:2309.09117](https://arxiv.org/abs/2309.09117) — the
+`(1 + λ)·z_c − λ·z_f` extrapolation form the combine above uses.

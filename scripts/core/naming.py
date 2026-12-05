@@ -11,7 +11,7 @@ a baseline it is meant to be compared against.
 
     {out_root}/{model}/{eval}/temp{T}/{mode_dir()}/summary.json
 
-    pass8_mt16384_yarn4
+    pass8_mt16384_yarn4_flexeng
     rev8_mt8192_yarn2_flexeng
     flex8_lam0.8_alpha0.001_mt16384_yarn4
 

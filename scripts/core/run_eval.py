@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import DATA_DIR, RESULTS_ROOT  # noqa: E402
 from verify_pool import VerifyPool  # noqa: E402
 
 
@@ -50,13 +51,13 @@ def load_problems(eval_name: str) -> list[dict]:
         "imo_answerbench", "livecodebench_v6_1055", "ifbench_test",
     }:
         raise KeyError(eval_name)
-    path = f"{FLEX_ROOT}/data/{stem}.jsonl"
+    path = str(DATA_DIR / f"{stem}.jsonl")
     if not os.path.exists(path):
         # Fall back to a data file still carrying the deprecated name.
         legacy = next(
-            (f"{FLEX_ROOT}/data/{old}.jsonl"
+            (str(DATA_DIR / f"{old}.jsonl")
              for old, new in EVAL_ALIASES.items()
-             if new == stem and os.path.exists(f"{FLEX_ROOT}/data/{old}.jsonl")),
+             if new == stem and os.path.exists(DATA_DIR / f"{old}.jsonl")),
             None,
         )
         if legacy is None:
@@ -991,7 +992,14 @@ def main():
                     help="K for --rev_history random_k.")
 
 
-    ap.add_argument("--out_root", default=f"{FLEX_ROOT}/results")
+    ap.add_argument("--out_root", default=str(RESULTS_ROOT),
+                    help="Where results are written. Defaults to $RESULTS_ROOT, "
+                         "else <checkout>/results. Result roots run to several TB.")
+    ap.add_argument("--legacy_double_bos", action="store_true",
+                    help="Restore add_special_tokens=True for str prompts, the "
+                         "pre-fix behaviour. Escape hatch for a family whose chat "
+                         "template omits a BOS the tokenizer is expected to supply "
+                         "-- see the BOS-duplication guard above _gen().")
     ap.add_argument("--enforce_eager", action="store_true")
     # Mistral-native loading (for models whose HF config isn't auto-resolvable, e.g.
     # Mistral-Small-4 "mistral4" -> MistralLarge3ForCausalLM with llama_4_scaling rope).
@@ -1059,7 +1067,7 @@ def main():
     # suffix and cannot overwrite a pre-fix result directory. Unaffected families
     # get no suffix, leaving published dir names unchanged.
     global _ADD_SPECIAL_TOKENS
-    _ADD_SPECIAL_TOKENS = False
+    _ADD_SPECIAL_TOKENS = args.legacy_double_bos
     try:
         from transformers import AutoTokenizer as _AT
         _probe_tok = _AT.from_pretrained(args.model, trust_remote_code=True)
@@ -1069,10 +1077,17 @@ def main():
         print(f"[run_eval] WARNING: BOS-duplication probe failed ({_e!r}); "
               "assuming unaffected family.", flush=True)
         _bos_dup = False
-    _bos_fix_active = _bos_dup
-    if _bos_dup:
+    # --legacy_double_bos restores the pre-fix encoding, so the run must also
+    # go back to the pre-fix directory name -- tagging it _bosfix would collide
+    # with a genuinely fixed run at the same settings.
+    _bos_fix_active = _bos_dup and not args.legacy_double_bos
+    if _bos_fix_active:
         print("[run_eval] tokenizer duplicates BOS on str prompts; "
               "using the single-BOS encoding (dir gets _bosfix).", flush=True)
+    elif _bos_dup:
+        print("[run_eval] tokenizer duplicates BOS on str prompts, but "
+              "--legacy_double_bos was passed; keeping the pre-fix encoding.",
+              flush=True)
 
     mode_suffix = _mode_dir(
         args.mode,

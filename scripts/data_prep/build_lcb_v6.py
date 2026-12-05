@@ -44,7 +44,8 @@ def _resolve_cache_base() -> str:
 
 CACHE_BASE = _resolve_cache_base()
 SHARDS = ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl", "test5.jsonl", "test6.jsonl"]
-OUT_PATH = Path(f"{FLEX_ROOT}/data/livecodebench_v6_1055.jsonl")
+DATA_DIR = Path(os.environ.get("DATA_DIR") or f"{FLEX_ROOT}/data")
+OUT_PATH = DATA_DIR / "livecodebench_v6_1055.jsonl"
 
 FORMATTING_WITH_STARTER_CODE = (
     "You will use the following starter code to write the solution to the problem "

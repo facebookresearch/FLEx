@@ -55,12 +55,25 @@ clone_at() {  # $1=url $2=dir $3=rev $4=label
   echo "[$label] pinned to $rev"
 }
 
+# Use the interpreter the project runs under, not whatever `python` resolves to.
+PYTHON="${PYTHON:-$([ -x "$FLEX_ROOT/venv/bin/python" ] && echo "$FLEX_ROOT/venv/bin/python" || echo python3)}"
+
 clone_at "$IFBENCH_URL" "$IFBENCH_DIR" "$IFBENCH_REV" IFBench
 clone_at "$LCB_URL"     "$LCB_DIR"     "$LCB_REV"     LiveCodeBench
 
+# IFBench's constraint checkers pull in nltk and friends. They are imported
+# lazily at grading time, so a missing one does not surface until after a full
+# generation pass -- install them up front. Not in requirements.txt because the
+# list belongs to the pinned IFBench revision, not to FLEx.
+if [ -f "$IFBENCH_DIR/requirements.txt" ]; then
+  echo "[IFBench] installing grader dependencies (via $PYTHON)"
+  "$PYTHON" -m pip install --quiet -r "$IFBENCH_DIR/requirements.txt"
+else
+  echo "[IFBench] WARNING: no requirements.txt at $IFBENCH_DIR; the grader may" >&2
+  echo "[IFBench]          fail at import time on a missing dependency." >&2
+fi
+
 # LiveCodeBench problems live on the Hub, not in the repo.
-# Use the interpreter the project runs under, not whatever `python` resolves to.
-PYTHON="${PYTHON:-$([ -x "$FLEX_ROOT/venv/bin/python" ] && echo "$FLEX_ROOT/venv/bin/python" || echo python3)}"
 echo "[LiveCodeBench] fetching code_generation_lite (via $PYTHON)"
 if ! "$PYTHON" - <<'PY'
 import sys

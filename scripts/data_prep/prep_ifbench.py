@@ -17,7 +17,8 @@ from pathlib import Path
 
 IFBENCH_DIR = _os.environ.get("IFBENCH_DIR") or f"{FLEX_ROOT}/IFBench"
 SRC = Path(IFBENCH_DIR) / "data" / "IFBench_test.jsonl"
-DST = Path(f"{FLEX_ROOT}/data/ifbench_test.jsonl")
+DATA_DIR = Path(_os.environ.get("DATA_DIR") or f"{FLEX_ROOT}/data")
+DST = DATA_DIR / "ifbench_test.jsonl"
 
 def main():
     n = 0

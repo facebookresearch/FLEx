@@ -47,7 +47,11 @@ MoE Qwen3 alike and on two further model families.
 ## 🚀 Quick start
 
 ```bash
+# torch comes from the cu128 index and must be installed first
+pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 \
+    --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt           # see the vLLM pin note inside
+
 export MODELS_DIR=/path/to/weights
 source scripts/launch/activate_env.sh
 
@@ -88,7 +92,7 @@ for the per-domain hyperparameters.
 subclass v1-engine internals with no stability guarantee. A different version
 either fails to import or — worse — imports fine and silently stops pairing the
 two streams, degrading FLEx into ordinary sampling without raising.
-`requirements.txt` lists the four symbols to re-check before moving.
+`requirements.txt` lists the five symbols to re-check before moving.
 
 torch/vision/audio come from the cu128 index and must be installed first;
 `scripts/launch/activate_env.sh` handles the `LD_LIBRARY_PATH` glue.
@@ -145,6 +149,11 @@ Nothing is hardcoded to a particular cluster.
 Scheduler settings are read only by `submit.sh`; unset means the flag is not
 passed. `run_eval.py` needs none of them and runs standalone. Override by
 exporting, or via a git-ignored `.env` at the repo root.
+
+## 📄 Citation
+
+The paper is not yet public. This section will carry the link and a BibTeX
+entry when it is.
 
 ## ⚖️ License
 

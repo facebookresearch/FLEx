@@ -12,7 +12,7 @@
 # A different vLLM will either fail to import or -- worse -- import fine and
 # silently stop pairing the two streams, which degrades FLEx into ordinary
 # sampling without raising. See METHOD.md for why the pairing is a correctness
-# requirement. If you must move versions, re-check those four symbols first.
+# requirement. If you must move versions, re-check those five symbols first.
 vllm==0.23.0
 
 # torch/vision/audio come from the cu128 index; install them first:

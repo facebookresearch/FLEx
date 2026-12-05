@@ -9,7 +9,11 @@ guide.
 ## 0. Setup
 
 ```bash
+# torch comes from the cu128 index and must be installed first
+pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 \
+    --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt       # vLLM is pinned exactly; see the note there
+
 export FLEX_ROOT=/path/to/this/checkout
 export MODELS_DIR=/path/to/weights
 # scheduler settings are only needed by submit.sh; see section 6
@@ -58,9 +62,9 @@ Override locations with `IFBENCH_DIR` / `LCB_DIR`.
 `flex8` wires in the contrastive logits processor and the paired scheduler
 automatically. A `pass8`/`rev8` baseline that should sit on the same numerical
 substrate takes `--force_flex_engine` (appends `_flexeng`). The two engines
-draw different samples, so never mix them inside one comparison. The published
-IFBench and LiveCodeBench baselines all set the flag; the math baselines do
-not, so match whichever set you compare against.
+draw different samples, so never mix them inside one comparison. `make_runs.py`
+sets the flag on every baseline it emits, for every domain — engine-match yours
+the same way.
 
 ## 2. Evaluations and verifiers
 
@@ -103,8 +107,10 @@ Qwen3 on code is the **only** combination that runs `reverse`; everything else i
 `forward`. `make_runs.py` resolves all of this from `--eval` and the family.
 
 `--rope_scaling_factor` is **Qwen3-only** — granite and Ministral pass no YaRN.
-On Qwen3 it defaults for `rev8`/`flex8` and raises `max_model_len` to
-`native × factor`, so the length flags above only matter if you set one by hand.
+On Qwen3 it defaults per domain for `rev8`/`flex8` and raises `max_model_len`
+to `native × factor`. Only `max_model_len` is inferred: **`--max_tokens` is
+never derived — always pass it.** Omitting it on a math run silently generates
+at 8192 instead of 16384 and the numbers will not match.
 Avoid `--rope_scaling_factor 4.0 --max_model_len 81920`: the chain overflows
 around turn 6, roughly 80 minutes in.
 
