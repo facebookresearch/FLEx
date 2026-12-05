@@ -42,12 +42,13 @@ choice depends on which baseline is stronger:
 
 | regime | stronger baseline | direction | effect |
 |---|---|---|---|
-| math, instruction-following | `pass@k` | `forward` | promotes the clean context |
-| code with execution feedback | `rev@k` | `reverse` | promotes the failure-filled context |
+| everything else | `pass@k` | `forward` | promotes the clean context |
+| **Qwen3** on code with execution feedback | `rev@k` | `reverse` | promotes the failure-filled context |
 
-Code with execution feedback is the one special case we found: there the
-failure-filled context is the better distribution, and reversing the direction
-boosts performance instead. Everything else uses the default `forward`.
+Qwen3 on code with execution feedback is the one special case we found: there
+the failure-filled context is the better distribution, and reversing the
+direction boosts performance instead. granite-3.3 and Ministral-3 on the same
+eval are better `forward`, as is everything else — that is the default.
 
 ## Implementation
 

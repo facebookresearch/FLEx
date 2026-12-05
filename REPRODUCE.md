@@ -80,13 +80,27 @@ output path, so the old name resumes an old run and the new one starts fresh.
 Feedback is fixed per eval. Math answers are extracted from `\boxed{}`, code
 from the last ```` ```python ```` fence; IFBench checks the whole response.
 
-## 3. Hyperparameters differ by domain
+## 3. Hyperparameters
 
-| domain | `--flex_direction` | λ | α | seeds | length and rope |
-|---|---|---|---|---|---|
-| **math** (aime25/26, hmmt26, imo_answerbench) | `forward` | 0.8 | 1e-3 | 42–46 | `--max_tokens 16384 --max_model_len 163840 --rope_scaling_factor 4.0` |
-| **IF** (ifbench_test) | `forward` | 0.8 | 1e-5 | 42 | `--max_tokens 4096 --max_model_len 32768` |
-| **code** (livecodebench_v6_1055) | **`reverse`** | 0.2 | 1e-6 | 42 | `--max_tokens 8192 --max_model_len 81920 --rope_scaling_factor 2.0` |
+Length and rope are per domain:
+
+| domain | seeds | length | rope (Qwen3 only) |
+|---|---|---|---|
+| **math** (aime25/26, hmmt26, imo_answerbench) | 42–46 | `--max_tokens 16384 --max_model_len 163840` | `4.0` |
+| **IF** (ifbench_test) | 42 | `--max_tokens 4096 --max_model_len 32768` | `2.0` |
+| **code** (livecodebench_v6_1055) | 42 | `--max_tokens 8192 --max_model_len 81920` | `2.0` |
+
+λ, α and direction are per family **and** domain. The optimum moves across
+families, so applying Qwen3's config to another family misreads the method:
+
+| family | math / IMO | IFBench | LiveCodeBench |
+|---|---|---|---|
+| **Qwen3** | 0.8 / 1e-3 `forward` | 0.8 / 1e-5 `forward` | 0.2 / 1e-6 **`reverse`** |
+| **granite-3.3** | 0.2 / 1e-4 `forward` | 0.2 / 1e-4 `forward` | 0.1 / 1e-4 `forward` |
+| **Ministral-3** | 0.2 / 1e-8 `forward` | 0.2 / 1e-2 `forward` | 0.2 / 1e-4 `forward` |
+
+Qwen3 on code is the **only** cell that runs `reverse`; everything else is
+`forward`. `make_cells.py` resolves all of this from `--eval` and the family.
 
 `--rope_scaling_factor` is **Qwen3-only** — granite and Ministral pass no YaRN.
 On Qwen3 it defaults for `rev8`/`flex8` and raises `max_model_len` to
@@ -105,9 +119,9 @@ Qwen3 sampling is fixed at `temp=0.7, top_p=1.0, top_k=-1`.
 ```
 pass8_mt16384_yarn4_flexeng
 rev8_mt8192_yarn2_flexeng
-flex8_lam0.8_alpha0.001_mt16384_yarn4                       math
-flex8_lam0.8_alpha1e-05_yarn2                               IF
-flex8_lam0.2_alpha1e-06_mt8192_yarn2_rev                    code
+flex8_lam0.8_alpha0.001_mt16384_yarn4                       Qwen3 math
+flex8_lam0.8_alpha1e-05_yarn2                               Qwen3 IF
+flex8_lam0.2_alpha1e-06_mt8192_yarn2_rev                    Qwen3 code (reverse)
 ```
 
 ## 4. One cell per family
@@ -120,17 +134,16 @@ python scripts/core/run_eval.py \
   --flex_lambda 0.8 --flex_alpha 0.001 \
   --tp 1 --max_model_len 163840 --max_tokens 16384 --rope_scaling_factor 4.0
 
-# granite-3.3 — IFBench, FLEx
+# granite-3.3 — IFBench, FLEx (no YaRN off Qwen3)
 python scripts/core/run_eval.py \
   --model "$MODELS_DIR/granite-3.3-8b-instruct" --model_name granite-3.3-8b-instruct \
   --eval ifbench_test --temp 0.7 --k 8 --seed 42 --mode flex8 \
-  --flex_lambda 0.8 --flex_alpha 1e-05 \
+  --flex_lambda 0.2 --flex_alpha 1e-04 \
   --tp 1 --max_model_len 32768 --max_tokens 4096
 
-# Ministral-3 — LiveCodeBench, FLEx (reverse contrast)
+# Qwen3 — LiveCodeBench, FLEx (the one reverse-contrast cell)
 python scripts/core/run_eval.py \
-  --model "$MODELS_DIR/Ministral-3-8B-Instruct-2512-BF16" \
-  --model_name Ministral-3-8B-Instruct-2512-BF16 \
+  --model "$MODELS_DIR/Qwen3-8B" --model_name Qwen3-8B \
   --eval livecodebench_v6_1055 --temp 0.7 --k 8 --seed 42 --mode flex8 \
   --flex_lambda 0.2 --flex_alpha 1e-06 --flex_direction reverse \
   --tp 1 --max_model_len 81920 --max_tokens 8192 --rope_scaling_factor 2.0

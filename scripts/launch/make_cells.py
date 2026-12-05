@@ -9,12 +9,14 @@
         --arm flex --lam 0.2 0.4 --alpha 1e-3 1e-5 > cells.txt
     bash scripts/launch/submit.sh cells.txt
 
-Per-domain defaults (max_tokens, rope scaling, direction) follow REPRODUCE.md
-and are applied automatically from --eval; override any of them explicitly.
+Defaults (lambda, alpha, direction, length, rope scaling) follow REPRODUCE.md
+and are resolved from --eval AND the model family, because the optimum moves
+across families. Override any of them explicitly.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shlex
 import sys
@@ -22,16 +24,52 @@ from pathlib import Path
 
 FLEX_ROOT = Path(os.environ.get("FLEX_ROOT") or Path(__file__).resolve().parents[2])
 
-# eval -> (max_tokens, rope_scaling_factor, flex_direction)
+# eval -> domain
 DOMAIN = {
-    "aime25":    (16384, 4.0, "forward"),
-    "aime26":    (16384, 4.0, "forward"),
-    "hmmt26":    (16384, 4.0, "forward"),
-    "imo_answerbench": (16384, 4.0, "forward"),
-    "imobench2": (16384, 4.0, "forward"),  # deprecated alias
-    "ifbench_test": (8192, 2.0, "forward"),
-    "livecodebench_v6_1055": (8192, 2.0, "reverse"),
+    "aime25": "math", "aime26": "math", "hmmt26": "math",
+    "imo_answerbench": "math",
+    "imobench2": "math",                  # deprecated alias
+    "ifbench_test": "if",
+    "livecodebench_v6_1055": "code",
 }
+
+# domain -> (max_tokens, max_model_len)
+LENGTH = {"math": (16384, 163840), "if": (4096, 32768), "code": (8192, 81920)}
+
+# YaRN is a Qwen3 setting; granite and Ministral published with none.
+QWEN3_YARN = {"math": 4.0, "if": 2.0, "code": 2.0}
+
+# (family, domain) -> (lambda, alpha, direction). The optimum MOVES ACROSS
+# FAMILIES, so applying Qwen3's config to another family misreads the method.
+# Qwen3 on code is the only cell where reverse wins; everything else is forward.
+FLEX_HP = {
+    ("qwen3",     "math"): (0.8, 1e-3, "forward"),
+    ("qwen3",     "if"):   (0.8, 1e-5, "forward"),
+    ("qwen3",     "code"): (0.2, 1e-6, "reverse"),
+    ("granite",   "math"): (0.2, 1e-4, "forward"),
+    ("granite",   "if"):   (0.2, 1e-4, "forward"),
+    ("granite",   "code"): (0.1, 1e-4, "forward"),
+    ("ministral", "math"): (0.2, 1e-8, "forward"),
+    ("ministral", "if"):   (0.2, 1e-2, "forward"),
+    ("ministral", "code"): (0.2, 1e-4, "forward"),
+}
+
+
+def detect_family(model: str) -> str:
+    """Map a model path to one of the three published families."""
+    try:
+        mtype = json.load(open(Path(model) / "config.json")).get("model_type", "")
+    except Exception:
+        mtype = ""
+    probe = f"{mtype} {Path(model).name}".lower()
+    for fam in ("qwen3", "granite", "ministral"):
+        if fam in probe:
+            return fam
+    if "mistral" in probe:
+        return "ministral"
+    raise SystemExit(
+        f"cannot infer family from {model!r}; pass --family explicitly "
+        f"(one of qwen3, granite, ministral)")
 
 
 def main() -> None:
@@ -41,8 +79,10 @@ def main() -> None:
     ap.add_argument("--model-name", help="short name for the output dir (default: basename)")
     ap.add_argument("--eval", required=True, choices=sorted(DOMAIN))
     ap.add_argument("--arm", required=True, choices=["pass", "rev", "flex"])
-    ap.add_argument("--lam", type=float, nargs="*", default=[0.8], help="flex only")
-    ap.add_argument("--alpha", type=float, nargs="*", default=[1e-3], help="flex only")
+    ap.add_argument("--family", choices=["qwen3", "granite", "ministral"],
+                    help="override family detection (sets lambda/alpha/direction)")
+    ap.add_argument("--lam", type=float, nargs="*", help="flex only; default is per family+domain")
+    ap.add_argument("--alpha", type=float, nargs="*", help="flex only; default is per family+domain")
     ap.add_argument("--seed", type=int, nargs="*", default=[42])
     ap.add_argument("--shards", type=int, default=1, help="split problems across N tasks")
     ap.add_argument("--k", type=int, default=8)
@@ -51,19 +91,26 @@ def main() -> None:
     ap.add_argument("--max-tokens", type=int)
     ap.add_argument("--rope-scaling-factor", type=float)
     ap.add_argument("--direction", choices=["forward", "reverse"])
-    ap.add_argument("--max-model-len", type=int, default=81920)
+    ap.add_argument("--max-model-len", type=int)
     ap.add_argument("--out-root", default=os.environ.get("RESULTS_ROOT", str(FLEX_ROOT / "results")))
     args = ap.parse_args()
 
-    mt, yarn, direction = DOMAIN[args.eval]
-    mt = args.max_tokens or mt
-    yarn = args.rope_scaling_factor or yarn
-    direction = args.direction or direction
+    domain = DOMAIN[args.eval]
+    family = args.family or detect_family(args.model)
+    def_lam, def_alpha, def_direction = FLEX_HP[(family, domain)]
+    def_mt, def_mml = LENGTH[domain]
+
+    mt = args.max_tokens or def_mt
+    mml = args.max_model_len or def_mml
+    direction = args.direction or def_direction
+    yarn = args.rope_scaling_factor
+    if yarn is None and family == "qwen3":
+        yarn = QWEN3_YARN[domain]
     name = args.model_name or Path(args.model).name
     mode = {"pass": "pass8", "rev": "rev8", "flex": "flex8"}[args.arm]
 
-    lams = args.lam if args.arm == "flex" else [None]
-    alphas = args.alpha if args.arm == "flex" else [None]
+    lams = (args.lam or [def_lam]) if args.arm == "flex" else [None]
+    alphas = (args.alpha or [def_alpha]) if args.arm == "flex" else [None]
 
     n = 0
     for seed in args.seed:
@@ -77,11 +124,12 @@ def main() -> None:
                         "--k", str(args.k), "--seed", str(seed),
                         "--mode", mode,
                         "--tp", str(args.tp),
-                        "--max_model_len", str(args.max_model_len),
+                        "--max_model_len", str(mml),
                         "--max_tokens", str(mt),
-                        "--rope_scaling_factor", str(yarn),
                         "--out_root", args.out_root,
                     ]
+                    if yarn is not None:
+                        cmd += ["--rope_scaling_factor", str(yarn)]
                     if args.arm == "flex":
                         cmd += ["--flex_lambda", f"{lam:g}", "--flex_alpha", f"{alpha:g}",
                                 "--flex_direction", direction]
@@ -92,7 +140,8 @@ def main() -> None:
                         cmd += ["--problem_shard", f"{shard}/{args.shards}"]
                     print(" ".join(shlex.quote(c) for c in cmd))
                     n += 1
-    print(f"# {n} commands", file=sys.stderr)
+    print(f"# {n} commands  [family={family} domain={domain} "
+          f"lam={lams} alpha={alphas} direction={direction}]", file=sys.stderr)
 
 
 if __name__ == "__main__":
