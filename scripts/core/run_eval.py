@@ -529,11 +529,7 @@ def run_revision(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                  enable_thinking: bool, base_temp: float = 0.7,
                  revision_history_mode: str = "accumulate", revision_history_k: int = 1,
                  seed: int = 42):
-    """Sequential revision. Per-problem, stop on first correct (record remaining as skipped).
-
-    Variants:
-      * baseline / critique / diffapproach / areyousure — change verdict text only
-    """
+    """Sequential revision. Per-problem, stop on first correct (record remaining as skipped)."""
     from vllm import SamplingParams
 
     # Per-problem state: chat history (messages), done flag, list of prior wrong extractions.
