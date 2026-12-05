@@ -39,19 +39,13 @@ python scripts/data_prep/build_lcb_v6.py        # -> data/livecodebench_v6_1055.
 | IFBench | the **`IFBench` clone** (`data/IFBench_test.jsonl`) | same clone (`instructions_registry`) |
 | LiveCodeBench v6 | `livecodebench/code_generation_lite` on **HuggingFace** | the **`LiveCodeBench` clone** (`lcb_runner`) |
 
-Note the asymmetry between the last two. IFBench needs **only** the clone — its
-problems ship inside the repo. LiveCodeBench needs **both**: the clone supplies
-the grader, the Hub supplies the problems.
+IFBench needs only the clone (its problems ship inside the repo); LiveCodeBench
+needs both — clone for the grader, Hub for the problems.
 
-`setup_benchmarks.sh` pins both checkouts to the revisions the published runs
-used (IFBench `1091c4c3`, LiveCodeBench `28fef95e`) and fetches the
-LiveCodeBench dataset. The pins matter: IFBench's checkers define what counts
-as following an instruction and `lcb_runner` defines what counts as a passing
-program, so a later revision can shift scores with no change on our side.
-
-Override the checkout locations with `IFBENCH_DIR` / `LCB_DIR` — the builders
-and the graders both read them. `build_evals.py --list` prints the math
-sources.
+`setup_benchmarks.sh` pins both checkouts to the published revisions (IFBench
+`1091c4c3`, LiveCodeBench `28fef95e`). The pins define what counts as a passing
+program or a followed instruction, so a later revision shifts scores on its own.
+Override locations with `IFBENCH_DIR` / `LCB_DIR`.
 
 ## 1. The three arms
 
@@ -79,15 +73,12 @@ the math baselines do not, so match whichever set you compare against.
 | IFBench | `ifbench_test` | 300 | `ifbench_verify.py` + `verify_pool_ifbench.py` | which-failed |
 | LiveCodeBench v6 | `livecodebench_v6_1055` | 1055 | `lcb_verify.py` + `verify_pool_lcb.py` | execution |
 
-`--eval` also accepts `imobench2`, the pre-release name for `imo_answerbench`.
-It is hidden from `--help` but still loads the same 400 problems, so result
-directories written under the old token keep resolving. The token you pass is
-the one that appears in the output path, so an old name resumes an old run and
-the new name starts a fresh tree.
+`--eval` also accepts `imobench2`, the pre-release alias for `imo_answerbench`
+(hidden from `--help`, same 400 problems). The token you pass appears in the
+output path, so the old name resumes an old run and the new one starts fresh.
 
-Feedback is fixed per eval and not user-selectable. Math answers are extracted
-from `\boxed{}`, code from the last ```` ```python ```` fence; IFBench checks
-constraints against the whole response.
+Feedback is fixed per eval. Math answers are extracted from `\boxed{}`, code
+from the last ```` ```python ```` fence; IFBench checks the whole response.
 
 ## 3. Hyperparameters differ by domain
 
@@ -97,19 +88,15 @@ constraints against the whole response.
 | **IF** (ifbench_test) | `forward` | 0.8 | 1e-5 | 42 | `--max_tokens 4096 --max_model_len 32768` |
 | **code** (livecodebench_v6_1055) | **`reverse`** | 0.2 | 1e-6 | 42 | `--max_tokens 8192 --max_model_len 81920 --rope_scaling_factor 2.0` |
 
-`--rope_scaling_factor` is a **Qwen3** setting; the published granite and
-Ministral runs pass no YaRN at all. On Qwen3 it is also the default for `rev8`
-and `flex8` (4.0 on math, 2.0 elsewhere) and `max_model_len` is raised to
-`native × factor` with it, so the two math flags above only matter if you set
-one of them by hand — `--rope_scaling_factor 4.0 --max_model_len 81920` is the
-one combination to avoid, since the chain then overflows around turn 6.
+`--rope_scaling_factor` is **Qwen3-only** — granite and Ministral pass no YaRN.
+On Qwen3 it defaults for `rev8`/`flex8` and raises `max_model_len` to
+`native × factor`, so the length flags above only matter if you set one by hand.
+Avoid `--rope_scaling_factor 4.0 --max_model_len 81920`: the chain overflows
+around turn 6, roughly 80 minutes in.
 
-The direction flip is a result, not a configuration detail — see
-[METHOD.md](METHOD.md#direction).
-
-**The comparison bar therefore differs by domain:** math and IF against
-`pass@8`, code against `rev@8`. Comparing FLEx to `rev` on math, or to `pass`
-on code, measures against a baseline nobody would run.
+The direction flip is a result, not a tuning detail — see
+[METHOD.md](METHOD.md#direction). **The comparison bar differs by domain:**
+math and IF against `pass@8`, code against `rev@8`.
 
 Qwen3 sampling is fixed at `temp=0.7, top_p=1.0, top_k=-1`.
 
@@ -157,6 +144,10 @@ Each run writes `summary.json` (with `pass_at_k`), `raw.jsonl` (one record per
 problem × turn) and `config.json` under
 `$RESULTS_ROOT/{model_name}/{eval}/temp{T}/{cell_name}/`.
 
+vLLM is not run-to-run reproducible: ~42% of turn-0 answers differ between
+same-seed runs, and the rate grows with tensor parallelism. On a 30-problem eval
+one problem is ~3 pp, so add seeds rather than reading a single cell.
+
 ## 5. Long chains (k > 8)
 
 Past `k = 8` the accumulated history overflows the context window. Both arms
@@ -167,15 +158,13 @@ need truncation, and the comparison is only fair if both get it:
 --mode rev8  --rev_history  random_k --rev_history_k 7      # baseline
 ```
 
-`--flex_history` is also the K-ablation axis — sweeping K measures how many
-prior failures the contrast needs. In the published runs, FLEx needs truncation
-from k=16 (it elongates responses, so its context fills sooner), the rev
-baseline only from k=64.
+`--flex_history` doubles as the K-ablation axis. In the published runs FLEx
+needs truncation from k=16 (it elongates responses), rev only from k=64.
 
 ## 6. Running at scale
 
-Nothing here is tied to a particular cluster. Generate a command file, then
-submit it as a Slurm job array:
+Nothing is tied to a particular cluster. Generate a command file, then submit
+it as a Slurm job array:
 
 ```bash
 python scripts/launch/make_cells.py \
@@ -185,11 +174,9 @@ python scripts/launch/make_cells.py \
 GPUS=1 TIME=24:00:00 bash scripts/launch/submit.sh cells.txt
 ```
 
-`make_cells.py` applies the per-domain defaults from the table above, so you
-only pass what varies. `--shards N` splits the problem set across N tasks.
-
-`submit.sh` passes only portable sbatch options and emits nothing
-site-specific unless you ask for it:
+`make_cells.py` applies the per-domain defaults, so you pass only what varies;
+`--shards N` splits the problem set across N tasks. `submit.sh` passes only
+portable sbatch options:
 
 | variable | default |
 |---|---|
@@ -201,17 +188,3 @@ site-specific unless you ask for it:
 `DRYRUN=1` prints the sbatch line without submitting. Slurm is not required —
 the command file is just shell, so `bash cells.txt` or
 `parallel -j4 < cells.txt` work too.
-
-
-## 7. Traps worth knowing
-
-- **Shard paths infix.** `naming.py` writes `_shard<i>of<n>` before trailing
-  flags such as `_flexeng`. Appending it to the full cell name produces a
-  directory that never matches, silently disabling resume.
-- **vLLM is not run-to-run reproducible.** ~42% of turn-0 answers differ
-  between same-seed runs, and the rate grows with tensor parallelism. Two
-  independent runs are not a paired comparison; use within-run truncation for
-  k-trends and add seeds to shrink the noise floor.
-- **Winner's curse on small evals.** AIME and HMMT carry 30–33 problems, so one
-  problem is ~3 pp. A best-of-N-cells maximum there is not an effect size;
-  report a median across cells, or add seeds.

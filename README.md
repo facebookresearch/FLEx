@@ -30,9 +30,7 @@ This repository ships the algorithm, the evaluation runner, and the verifiers.
 | **evaluations** | AIME25, AIME26, HMMT26, IMO-AnswerBench, IFBench, LiveCodeBench v6 |
 | **arms** | `pass@k`, `rev@k`, FLEx |
 
-Analysis scripts, ablations, figure generators and the project's writeups are
-**not** part of the published tree. They are preserved under `archive/` for
-provenance — see `archive/README.md`. Nothing there is maintained or ported.
+Analysis scripts, ablations and figure generators are not part of this tree.
 
 ```
 scripts/
@@ -53,12 +51,10 @@ METHOD.md     how the method works and why it is wired this way
 requirements.txt
 ```
 
-No third-party data is vendored. The evaluation sets are downloaded and
-normalised by `scripts/data_prep/`; `data/` is created on first build. IFBench
-and LiveCodeBench additionally need their upstream repos cloned, because both
+No data is vendored. `scripts/data_prep/` downloads and normalises the six sets;
+IFBench and LiveCodeBench also need their upstream repos cloned, because both
 graders are imported by path — `setup_benchmarks.sh` does that and pins them.
-
-Result roots (`results*/`) are not in the repo — they run to several TB.
+Result roots (`results*/`) are not in the repo; they run to several TB.
 
 ## Portability
 
@@ -73,14 +69,9 @@ Nothing is hardcoded to a particular cluster.
 | LiveCodeBench checkout | `LCB_DIR` | `$FLEX_ROOT/LiveCodeBench` |
 | Slurm partition / account / QOS | `PARTITION`, `ACCOUNT`, `QOS` | unset — flag omitted |
 
-Scheduler settings are only read by `submit.sh`, and an unset one means the
-flag is simply not passed, which is correct on clusters that have no
-partitions, no accounting, or no QOS tiers. `run_eval.py` itself needs none of
-them and runs standalone.
-
-Shell launchers `source scripts/launch/config.sh`; Python reads the same names
-through `scripts/core/paths.py`. Override by exporting, or via a `.env` at the
-repo root (git-ignored).
+Scheduler settings are read only by `submit.sh`; unset means the flag is not
+passed. `run_eval.py` needs none of them and runs standalone. Override by
+exporting, or via a git-ignored `.env` at the repo root.
 
 ## Quick start
 
@@ -99,7 +90,7 @@ python scripts/core/run_eval.py \
   --model "$MODELS_DIR/Qwen3-8B" --model_name Qwen3-8B \
   --eval aime25 --temp 0.7 --k 8 --seed 42 --mode flex8 \
   --flex_lambda 0.8 --flex_alpha 0.001 \
-  --tp 1 --max_model_len 81920 --max_tokens 16384 --rope_scaling_factor 4.0
+  --tp 1 --max_model_len 163840 --max_tokens 16384 --rope_scaling_factor 4.0
 ```
 
 The three arms:
@@ -111,37 +102,24 @@ The three arms:
 | **FLEx** | `--mode flex8` — twin-context contrastive decoding |
 
 `flex8` wires in the contrastive logits processor and the twin scheduler
-automatically. A `pass8`/`rev8` baseline that should sit on the same numerical
-substrate takes `--force_flex_engine`, which appends `_flexeng` to the cell
-name — the two engines differ by several points on `maj@k`, so a comparison
-must not mix them.
+automatically. A `pass8`/`rev8` baseline on the same numerical substrate takes
+`--force_flex_engine`, which appends `_flexeng` — the two engines differ by
+several points on `maj@k`, so never mix them in one comparison.
 
-See [METHOD.md](METHOD.md) for how it works, and [REPRODUCE.md](REPRODUCE.md)
+See [METHOD.md](METHOD.md) for how it works and [REPRODUCE.md](REPRODUCE.md)
 for the per-domain hyperparameters.
-
-## Gotchas that cost real time
-
-- **Baselines must be engine-matched.** Default-engine and FLEx-engine
-  baselines differ by several points on `maj@k`. Never compare across the two.
-- **Shard directories infix, not suffix.** `naming.py` places `_shard<i>of<n>`
-  *before* trailing flags like `_flexeng`. Appending it to the full cell name
-  yields a path that never matches, silently disabling resume.
-- **LiveCodeBench has two prompt eras.** `LCB_USER_SUFFIX` changes generation,
-  not just parsing, so results produced before and after it are not comparable.
 
 ## Environment
 
 `pip install -r requirements.txt`. Python 3.11.
 
 **vLLM is pinned exactly to 0.23.0, not lower-bounded.** Both FLEx components
-subclass v1-engine internals that carry no stability guarantee — the
-`LogitsProcessor` interface and the scheduler's `next_decode_eligible_step`
-gating. A different version will either fail to import or, worse, import fine
-and silently stop pairing the two streams, which degrades FLEx into ordinary
-sampling without raising. `requirements.txt` lists the four symbols to re-check
-if you need to move.
+subclass v1-engine internals with no stability guarantee. A different version
+either fails to import or — worse — imports fine and silently stops pairing the
+two streams, degrading FLEx into ordinary sampling without raising.
+`requirements.txt` lists the four symbols to re-check before moving.
 
-torch/vision/audio come from the cu128 index and should be installed first;
+torch/vision/audio come from the cu128 index and must be installed first;
 `scripts/launch/activate_env.sh` handles the `LD_LIBRARY_PATH` glue.
 
 ## License
