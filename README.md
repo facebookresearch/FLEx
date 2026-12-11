@@ -50,13 +50,13 @@ MoE Qwen3 alike and on two further model families.
 ## 🚀 Quick start
 
 ```bash
-# torch comes from the cu128 index and must be installed first
-pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 \
-    --index-url https://download.pytorch.org/whl/cu128
+# from the repo root; activate_env.sh picks up ./venv
+python3.11 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt           # see the vLLM pin note inside
 
 export MODELS_DIR=/path/to/weights
-source scripts/launch/activate_env.sh
+hf download Qwen/Qwen3-8B --local-dir "$MODELS_DIR/Qwen3-8B"
+source scripts/launch/activate_env.sh --check   # prints versions, flags a torch/vLLM CUDA mismatch
 
 python scripts/data_prep/build_evals.py       # math sets
 bash   scripts/data_prep/setup_benchmarks.sh  # clone IFBench + LiveCodeBench
@@ -97,8 +97,11 @@ either fails to import or — worse — imports fine and silently stops pairing 
 two streams, degrading FLEx into ordinary sampling without raising.
 `requirements.txt` lists the five symbols to re-check before moving.
 
-torch/vision/audio come from the cu128 index and must be installed first;
-`scripts/launch/activate_env.sh` handles the `LD_LIBRARY_PATH` glue.
+torch/vision/audio are the default PyPI wheels pulled in by `requirements.txt`,
+built for CUDA 13 like the vLLM 0.23.0 wheel. Do not install the `+cu128`
+wheels from the PyTorch index: pip keeps them (they satisfy the `==2.11.0` pin)
+and the CUDA 12/13 mix generates about 3.7× slower without any error.
+`source scripts/launch/activate_env.sh --check` warns if that happened.
 
 ## 🗂️ Repo organization
 
@@ -130,7 +133,7 @@ scripts/
                 lcb_verify.py / verify_pool_lcb.py     code
                 ifbench_verify.py / verify_pool_ifbench.py   instruction following
   data_prep/  download + normalise the six evaluation sets
-  launch/     config.sh, activate_env.sh, make_runs.py, submit.sh
+  launch/     config.sh, activate_env.sh, make_runs.py, submit.sh, merge_shards.py
 METHOD.md     how the method works and why it is wired this way
 requirements.txt
 ```

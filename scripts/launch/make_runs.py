@@ -84,7 +84,8 @@ def main() -> None:
     ap.add_argument("--lam", type=float, nargs="*", help="flex only; default is per family+domain")
     ap.add_argument("--alpha", type=float, nargs="*", help="flex only; default is per family+domain")
     ap.add_argument("--seed", type=int, nargs="*", default=[42])
-    ap.add_argument("--shards", type=int, default=1, help="split problems across N tasks")
+    ap.add_argument("--shards", type=int, default=1,
+                    help="split problems across N tasks; combine with merge_shards.py")
     ap.add_argument("--k", type=int, default=8)
     ap.add_argument("--tp", type=int, default=1)
     ap.add_argument("--temp", type=float, default=0.7)

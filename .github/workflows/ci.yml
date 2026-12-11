@@ -3,7 +3,7 @@
 # This source code is licensed under the Apache License, Version 2.0
 # found in the LICENSE file in the root directory of this source tree.
 
-# vllm, torch+cu128 and the cloned LiveCodeBench / IFBench checkouts do not
+# vllm, CUDA torch and the cloned LiveCodeBench / IFBench checkouts do not
 # install on a CPU runner and the repo ships no tests, so nothing here imports
 # FLEx. This runs the dependency-free half of the pre-submit list in
 # CONTRIBUTING.md: syntax, undefined names, license headers.
