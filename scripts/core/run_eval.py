@@ -683,10 +683,19 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
     all_records = []
     total_gen_time = 0.0
 
+    # Turns > 0 generate with use_tqdm=False, so without this a FLEx run is
+    # silent from the end of turn 0 until DONE. Logging only; no effect on output.
+    def _log_turn(turn, n_active, t_turn):
+        n_solved = sum(h["done"] for h in histories)
+        print(f"[run_eval] flex turn {turn + 1}/{k}: {n_active} active, "
+              f"solved {n_solved}/{len(histories)}, {time.time() - t_turn:.0f}s",
+              flush=True)
+
     for turn in range(k):
         active_idx = [i for i, h in enumerate(histories) if not h["done"]]
         if not active_idx:
             break
+        t_turn = time.time()
 
         if turn == 0:
             # Baseline pass@1 — no FLEx on first attempt
@@ -733,6 +742,7 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                     feedback = _feedback_text(ans, histories[i]["prior_wrongs"],
                                             code_metadata=md_here)
                     histories[i]["failure_msgs"].append({"role": "user", "content": feedback})
+            _log_turn(turn, len(active_idx), t_turn)
             continue
 
         # ----- Revision turn t > 0: contrastive decoding (in-engine) -----
@@ -880,6 +890,7 @@ def run_flex(llm, tok, sp_factory, problems, k, pool: VerifyPool,
                 feedback = _feedback_text(ans, histories[i]["prior_wrongs"],
                                         code_metadata=md_here)
                 histories[i]["failure_msgs"].append({"role": "user", "content": feedback})
+        _log_turn(turn, len(active_idx), t_turn)
 
     return all_records, total_gen_time
 

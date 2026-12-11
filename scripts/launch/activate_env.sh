@@ -11,18 +11,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/config.sh"
 VENV="${VENV:-$FLEX_ROOT/venv}"
 [ -f "$VENV/bin/activate" ] && source "$VENV/bin/activate"
 
-# vllm 0.23 is built against cu13 while torch is cu128, so the cu13 runtime
-# libraries have to be on the loader path explicitly.
-_sp="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null || true)"
-if [ -n "$_sp" ] && [ -d "$_sp/nvidia/cu13/lib" ]; then
-    export LD_LIBRARY_PATH="$_sp/nvidia/cu13/lib:${LD_LIBRARY_PATH:-}"
-elif [ -n "$_sp" ]; then
-    echo "[activate_env] note: no nvidia/cu13/lib under $_sp -- if vllm fails with" >&2
-    echo "[activate_env]       ImportError: libcudart.so.13, install the cu13 runtime" >&2
-    echo "[activate_env]       into this interpreter or set LD_LIBRARY_PATH by hand." >&2
-fi
-unset _sp
-
 export HF_HOME="${HF_HOME:-$HOME/.cache/huggingface}"
 export TOKENIZERS_PARALLELISM=false
 
@@ -36,5 +24,11 @@ print(f'torch        {torch.__version__} (cuda {torch.version.cuda})')
 print(f'vllm         {vllm.__version__}')
 print(f'transformers {transformers.__version__}')
 print(f'cuda         {torch.cuda.is_available()}')
+# vllm 0.23.0 is built for CUDA 13. A CUDA 12 torch (e.g. the +cu128 wheel)
+# imports and runs, but generation is ~3.7x slower, so say so loudly.
+if not (torch.version.cuda or '').startswith('13.'):
+    print(f'WARNING: torch is built for CUDA {torch.version.cuda} but vllm '
+          f'{vllm.__version__} is built for CUDA 13; generation will be ~3.7x slower. '
+          'Fix: pip uninstall -y torch torchvision torchaudio && pip install -r requirements.txt')
 "
 fi

@@ -9,16 +9,23 @@ guide.
 ## 0. Setup
 
 ```bash
-# torch comes from the cu128 index and must be installed first
-pip install torch==2.11.0 torchvision==0.26.0 torchaudio==2.11.0 \
-    --index-url https://download.pytorch.org/whl/cu128
-pip install -r requirements.txt       # vLLM is pinned exactly; see the note there
+# from the repo root; activate_env.sh picks up ./venv
+python3.11 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt       # vLLM and torch are pinned exactly; see the notes there
 
 export FLEX_ROOT=/path/to/this/checkout
 export MODELS_DIR=/path/to/weights
+# weights for each model you run, e.g.
+hf download Qwen/Qwen3-8B --local-dir "$MODELS_DIR/Qwen3-8B"
 # scheduler settings are only needed by submit.sh; see section 6
-source scripts/launch/activate_env.sh
+source scripts/launch/activate_env.sh --check   # prints versions, flags a torch/vLLM CUDA mismatch
 ```
+
+torch comes from PyPI with the rest of `requirements.txt`; its default 2.11.0
+wheel is built for CUDA 13, matching vLLM 0.23.0. Do not install the `+cu128`
+wheels from the PyTorch index first: they still satisfy the pin, but the CUDA
+12/13 mix generates about 3.7× slower. The published runs used `+cu128`; the
+CUDA 13 build draws different samples, so compare means over seeds (section 4).
 
 **No evaluation data is vendored in this repository.** Build each set from its
 upstream source:
@@ -196,8 +203,19 @@ GPUS=1 TIME=24:00:00 bash scripts/launch/submit.sh runs.txt
 ```
 
 `make_runs.py` applies the per-domain defaults, so you pass only what varies;
-`--shards N` splits the problem set across N tasks. `submit.sh` passes only
-portable sbatch options:
+`--shards N` splits the problem set across N tasks, each writing its own
+`..._shard{i}of{N}...` directory. Once every shard has finished, merge them
+into the directory an unsharded run would use, with `summary.json` recomputed
+over all problems:
+
+```bash
+python scripts/launch/merge_shards.py "$RESULTS_ROOT/Qwen3-8B/aime25/temp0.7/<run>_shard0of4<suffix>"
+```
+
+Any one shard directory is enough; the script finds its siblings and refuses
+to merge if a shard is missing, unfinished, or ran with a different config.
+
+`submit.sh` passes only portable sbatch options:
 
 | variable | default |
 |---|---|

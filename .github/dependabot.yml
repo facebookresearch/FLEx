@@ -6,8 +6,8 @@
 # requirements.txt is a reproducibility lock, not a set of ranges. vllm is
 # pinned exactly because flex_logits_processor.py and flex_scheduler.py
 # subclass v1-engine internals with no stability guarantee, and torch must
-# match the cu128 wheel that pin resolves against. An automatic bump either
-# fails to import or silently stops pairing the two streams, so no
+# stay on the CUDA 13 build the vllm wheel is compiled against. An automatic
+# bump either fails to import or silently stops pairing the two streams, so no
 # version-update pull requests are opened here. Security alerts still fire.
 version: 2
 updates:
