@@ -200,11 +200,9 @@ class FlexLogitsProcessor(LogitsProcessor):
                                                               "clean_solo": 0, "failure_solo": 0})
                     rec[which] = rec.get(which, 0) + 1
                 continue
-            # Skip FLEx when the paired rows sit at different output positions --
-            # typically failure_stream mid-prefill-chunk while clean already decodes,
-            # since its prompt is longer. vLLM then emits logits[an_idx] as a
-            # mid-prompt distribution, not a next-token one, and combining it would
-            # corrupt clean. FLEx resumes once the lengths re-align.
+            # Backstop behind FlexScheduler: if the rows ever sit at different
+            # output positions, the failure row's logits are mid-prompt rather
+            # than next-token, so skip the combine until they re-align.
             if len(clean["out_ids"]) != len(failure_stream["out_ids"]):
                 if self._instrument_path:
                     rec = self._skip_counts.setdefault(pair_id, {"skip": 0, "apply": 0,
