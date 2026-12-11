@@ -98,7 +98,7 @@ two streams, degrading FLEx into ordinary sampling without raising.
 torch/vision/audio come from the cu128 index and must be installed first;
 `scripts/launch/activate_env.sh` handles the `LD_LIBRARY_PATH` glue.
 
-## 🗂️ Scope
+## 🗂️ Repo organization
 
 This repository ships the algorithm, the evaluation runner, and the verifiers.
 
@@ -157,8 +157,17 @@ exporting, or via a git-ignored `.env` at the repo root.
 
 ## 📄 Citation
 
-The paper and the blog post are not yet public. This section will carry the
-links and a BibTeX entry when they are.
+```bibtex
+@software{wang2026flex,
+  author = {Wang, Zirui and Patil, Shishir G. and Zhang, Han and Ye, Wen and
+            Yu, Shixing and Ge, Jiaxin and Wang, Yichuan and Yu, Junwei and
+            Jin, Tianyi and Mang, Qiuyang and Qi, Qi and Chaudhary, Vishrav and
+            Darrell, Trevor and Gonzalez, Joseph E. and Ramchandani, Ankit},
+  title  = {{FLEx}: Failure Logit Extrapolation},
+  year   = {2026},
+  url    = {https://github.com/facebookresearch/FLEx}
+}
+```
 
 ## ⚖️ License
 
