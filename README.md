@@ -1,5 +1,7 @@
 <img src="media/flex-banner.svg" alt="FLEx — Failure Logit Extrapolation" width="820">
 
+### Thanks for Failing: Better Test-Time Search from Wrong Attempts
+
 [Zirui Wang](https://zwcolin.github.io)<sup>1,2,†</sup>,
 [Shishir G. Patil](https://shishirpatil.github.io)<sup>1</sup>,
 [Han Zhang](https://zhhhhahahaha.github.io)<sup>1,3,†</sup>,
