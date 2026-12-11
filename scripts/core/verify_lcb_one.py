@@ -12,12 +12,6 @@ Usage:
 Called via subprocess.run from CodeVerifyPool, which isolates LCB's
 multiprocessing.Process + signal.SIGALRM from vLLM's asyncio loop.
 
-WARNING: THIS IS NOT A SECURITY SANDBOX. It runs model-generated Python as the
-invoking user, with that user's filesystem, credentials and network. Upstream
-LiveCodeBench's reliability_guard() nulls a few names but leaves open(),
-pathlib and socket intact. Run code evaluations in a container or a throwaway
-VM with no credentials mounted.
-
 The limits below guard against pathological resource use, not hostile code:
   1. PR_SET_PDEATHSIG(SIGKILL) -- die with the parent rather than orphan onto
      PID 1. Cleared on fork, so grandchildren are reaped by os.killpg in

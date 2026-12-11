@@ -46,7 +46,7 @@ def _verify_one(gold: str, gen: str, timeout: int, subproc_timeout: float) -> tu
             stdout, stderr = proc.communicate(input=payload, timeout=subproc_timeout)
         except subprocess.TimeoutExpired:
             # Kill entire process group so grandchildren (LCB's multiprocessing.Process
-            # and the sandboxed user code) don't survive the parent's death.
+            # and the generated code it runs) don't survive the parent's death.
             try:
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             except (ProcessLookupError, PermissionError):

@@ -1014,12 +1014,6 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    if args.eval.startswith("livecodebench"):
-        print("[run_eval] WARNING: LiveCodeBench grading EXECUTES model-generated "
-              "Python on this machine, as you, with your filesystem, credentials "
-              "and network. The verifier caps memory and CPU but is NOT a sandbox. "
-              "Run this inside a container or a throwaway VM.", flush=True)
-
     # top_p/top_k/min_p reach the processor via FlexConfig and are applied to
     # the boosted side. repetition_penalty has no such path, so it would
     # silently differ from the baselines.
