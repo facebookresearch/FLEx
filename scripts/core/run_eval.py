@@ -1020,18 +1020,12 @@ def main():
               "and network. The verifier caps memory and CPU but is NOT a sandbox. "
               "Run this inside a container or a throwaway VM.", flush=True)
 
-    # FlexLogitsProcessor samples the combined logits itself with temperature
-    # only, then forces a one-hot, so vLLM never applies these to a contrasted
-    # step. Reject rather than silently ignore.
-    if args.mode == "flex8":
-        _inert = [("--top_p", args.top_p, 1.0), ("--top_k", args.top_k, -1),
-                  ("--min_p", args.min_p, 0.0),
-                  ("--repetition_penalty", args.repetition_penalty, 1.0)]
-        _bad = [f"{f}={v!r} (inert; must be {d!r})" for f, v, d in _inert if v != d]
-        if _bad:
-            ap.error("these sampling knobs are not applied on FLEx-contrasted "
-                     "tokens, so setting them would silently differ from the "
-                     "baselines: " + ", ".join(_bad))
+    # top_p/top_k/min_p reach the processor via FlexConfig and are applied to
+    # the boosted side. repetition_penalty has no such path, so it would
+    # silently differ from the baselines.
+    if args.mode == "flex8" and args.repetition_penalty != 1.0:
+        ap.error("--repetition_penalty is not implemented for FLEx-contrasted "
+                 "tokens; leave it at 1.0 for --mode flex8.")
 
     # Qwen3 revision runs need YaRN: native context is 40960 and an 8-turn chain
     # accumulates past it, dying partway through rather than refusing up front.

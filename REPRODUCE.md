@@ -127,9 +127,9 @@ The direction flip is a result, not a tuning detail — see
 math and IF against `pass@8`, code against `rev@8`.
 
 Qwen3 sampling is fixed at `temp=0.7, top_p=1.0, top_k=-1`. FLEx samples the
-combined logits itself with temperature only, so `--top_p`, `--top_k`,
-`--min_p` and `--repetition_penalty` do not apply to a contrasted token;
-`flex8` rejects them rather than ignoring them.
+combined logits itself, applying `--top_p`, `--top_k` and `--min_p` to the
+boosted side before the contrast. `--repetition_penalty` has no such path and
+is rejected for `flex8`.
 
 ### Resulting run names
 
