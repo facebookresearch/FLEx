@@ -163,7 +163,7 @@ exporting, or via a git-ignored `.env` at the repo root.
             Yu, Shixing and Ge, Jiaxin and Wang, Yichuan and Yu, Junwei and
             Jin, Tianyi and Mang, Qiuyang and Qi, Qi and Chaudhary, Vishrav and
             Darrell, Trevor and Gonzalez, Joseph E. and Ramchandani, Ankit},
-  title  = {{FLEx}: Failure Logit Extrapolation},
+  title  = {Thanks for Failing: Better Test-Time Search from Wrong Attempts},
   year   = {2026},
   url    = {https://github.com/facebookresearch/FLEx}
 }
