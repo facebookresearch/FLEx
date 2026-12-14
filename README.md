@@ -7,11 +7,11 @@
 [Han Zhang](https://zhhhhahahaha.github.io)<sup>1,3,†</sup>,
 [Wen Ye](https://wen-ye-xwz.github.io)<sup>1,4,†</sup>,
 [Shixing Yu](https://billysx.github.io)<sup>1,5,†</sup>,
-[Jiaxin Ge](https://gejiaxin.org)<sup>1,2,†</sup>,
 [Yichuan Wang](https://yichuan-w.github.io)<sup>1,2,†</sup>,
-[Junwei Yu](https://yujunwei04.github.io)<sup>2</sup>,
-[Tianyi Jin](https://www.linkedin.com/in/chris-jin-680537299/)<sup>2</sup>,
 [Qiuyang Mang](https://joyemang33.github.io)<sup>2</sup>,
+[Tianyi Jin](https://www.linkedin.com/in/chris-jin-680537299/)<sup>2</sup>,
+[Junwei Yu](https://yujunwei04.github.io)<sup>2</sup>,
+[Jiaxin Ge](https://gejiaxin.org)<sup>1,2,†</sup>,
 [Qi Qi](https://qiqi-helloworld.github.io)<sup>1</sup>,
 [Vishrav Chaudhary](https://www.linkedin.com/in/vishrav/)<sup>1</sup>,
 [Trevor Darrell](https://people.eecs.berkeley.edu/~trevor)<sup>2</sup>,
@@ -165,8 +165,8 @@ exporting, or via a git-ignored `.env` at the repo root.
 ```bibtex
 @software{wang2026flex,
   author = {Wang, Zirui and Patil, Shishir G. and Zhang, Han and Ye, Wen and
-            Yu, Shixing and Ge, Jiaxin and Wang, Yichuan and Yu, Junwei and
-            Jin, Tianyi and Mang, Qiuyang and Qi, Qi and Chaudhary, Vishrav and
+            Yu, Shixing and Wang, Yichuan and Mang, Qiuyang and Jin, Tianyi and
+            Yu, Junwei and Ge, Jiaxin and Qi, Qi and Chaudhary, Vishrav and
             Darrell, Trevor and Gonzalez, Joseph E. and Ramchandani, Ankit},
   title  = {Thanks for Failing: Better Test-Time Search from Wrong Attempts},
   year   = {2026},
