@@ -1,0 +1,6 @@
+# Evaluation sets are NOT vendored here. Build them:
+#   python scripts/data_prep/build_evals.py
+#   python scripts/data_prep/prep_ifbench.py
+#   python scripts/data_prep/build_lcb_v6.py
+*.jsonl
+!.gitignore

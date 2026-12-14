@@ -1,0 +1,21 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# This source code is licensed under the Apache License, Version 2.0
+# found in the LICENSE file in the root directory of this source tree.
+
+# requirements.txt is a reproducibility lock, not a set of ranges. vllm is
+# pinned exactly because flex_logits_processor.py and flex_scheduler.py
+# subclass v1-engine internals with no stability guarantee, and torch must
+# stay on the CUDA 13 build the vllm wheel is compiled against. An automatic
+# bump either fails to import or silently stops pairing the two streams, so no
+# version-update pull requests are opened here. Security alerts still fire.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "vllm"
+      - dependency-name: "torch"
